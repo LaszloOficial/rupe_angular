@@ -7,14 +7,14 @@
 .card {
   padding: 30px;
   border-radius: 15px;
-  box-shadow: 0 8px 25px rgba(20, 50, 80, 0.07);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
 }
 .icon {
   text-align: center;
   font-size: 43px;
 }
 h2 {
-  color: var(--navy);
+  color: var(--heading);
   text-align: center;
   margin: 0 0 7px;
 }

@@ -5,13 +5,13 @@
 .sidebar {
   width: 225px;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--surface);
   border-right: 1px solid var(--border);
   padding: 18px;
 }
 .role {
   font-weight: 700;
-  color: var(--navy);
+  color: var(--heading);
   margin-bottom: 18px;
 }
 nav a {
@@ -23,9 +23,12 @@ nav a {
   color: var(--text);
   text-decoration: none;
 }
+nav a:hover {
+  background: var(--surface-2);
+}
 nav a.active {
-  background: var(--light);
-  color: var(--blue);
+  background: var(--surface-2);
+  color: var(--link);
   font-weight: 700;
 }
 .content {

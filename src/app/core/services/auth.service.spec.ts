@@ -5,22 +5,24 @@ describe('AuthService', () => {
   let auth: AuthService;
   beforeEach(() => (auth = TestBed.inject(AuthService)));
 
-  it('inicia sesión con las credenciales demo de cada rol', () => {
-    expect(auth.login('Tutor', 'tutor', 'tutor')).toBe(true);
+  it('inicia sesión y deduce el rol de las credenciales', () => {
+    expect(auth.login('tutor', 'tutor')).toBe(true);
     expect(auth.role()).toBe('Tutor');
     auth.logout();
-    expect(auth.login('Administrador', 'admin', 'admin')).toBe(true);
-    expect(auth.isLoggedIn()).toBe(true);
+    expect(auth.login('admin', 'admin')).toBe(true);
+    expect(auth.role()).toBe('Administrador');
+    expect(auth.username()).toBe('admin');
   });
 
-  it('rechaza credenciales incorrectas o de otro rol', () => {
-    expect(auth.login('Tutor', 'admin', 'admin')).toBe(false);
-    expect(auth.login('Administrador', 'tutor', 'tutor')).toBe(false);
+  it('rechaza credenciales incorrectas', () => {
+    expect(auth.login('tutor', 'admin')).toBe(false);
+    expect(auth.login('admin', 'tutor')).toBe(false);
+    expect(auth.login('', '')).toBe(false);
     expect(auth.isLoggedIn()).toBe(false);
   });
 
   it('cierra la sesión', () => {
-    auth.login('Tutor', 'tutor', 'tutor');
+    auth.login('tutor', 'tutor');
     auth.logout();
     expect(auth.role()).toBeNull();
     expect(auth.username()).toBe('');

@@ -25,7 +25,8 @@ import { AuthService } from '../core/services/auth.service';
   `,
   styles: `
     .app-header {
-      background: var(--navy);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
       color: #fff;
       padding: 16px 4%;
       display: flex;

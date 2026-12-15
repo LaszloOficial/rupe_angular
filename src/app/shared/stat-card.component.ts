@@ -12,7 +12,7 @@ import { Component, input } from '@angular/core';
       display: block;
       flex: 1;
       min-width: 130px;
-      background: var(--white);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 20px;
@@ -22,7 +22,7 @@ import { Component, input } from '@angular/core';
       font-size: 13px;
     }
     .card-value {
-      color: var(--navy);
+      color: var(--heading);
       font-size: 28px;
       font-weight: 700;
       margin: 8px 0;

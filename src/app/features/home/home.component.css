@@ -12,7 +12,7 @@
   font-size: 60px;
 }
 h1 {
-  color: var(--navy);
+  color: var(--heading);
   font-size: 38px;
   margin: 0 0 12px;
 }
@@ -24,7 +24,7 @@ h1 {
   line-height: 1.6;
 }
 h2 {
-  color: var(--navy);
+  color: var(--heading);
   margin: 0 0 17px;
 }
 .grid {
@@ -33,13 +33,13 @@ h2 {
   gap: 16px;
 }
 .lost-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
 }
 .lost-photo {
-  background: var(--light);
+  background: var(--surface-2);
   height: 140px;
   display: flex;
   justify-content: center;
@@ -55,19 +55,19 @@ h2 {
   padding: 17px;
 }
 h3 {
-  color: var(--navy);
+  color: var(--heading);
   font-size: 18px;
   margin: 0 0 6px;
 }
 .badge {
-  background: #fff2df;
-  color: #a86412;
+  background: #3b2a10;
+  color: #f6c98a;
   padding: 5px 9px;
   border-radius: 20px;
   font-size: 12px;
 }
 .sightings-title {
-  color: var(--navy);
+  color: var(--heading);
   font-size: 13px;
 }
 .sightings {

@@ -76,7 +76,7 @@ describe('Flujos principales', () => {
     await harness.navigateByUrl('/panel/principal');
     expect(router.url).toBe('/acceder');
 
-    TestBed.inject(AuthService).login('Tutor', 'tutor', 'tutor');
+    TestBed.inject(AuthService).login('tutor', 'tutor');
     await harness.navigateByUrl('/panel/razas');
     expect(router.url).toBe('/panel/principal');
     await harness.navigateByUrl('/panel/mascotas');
@@ -84,7 +84,7 @@ describe('Flujos principales', () => {
   });
 
   it('razas: un nombre duplicado muestra un pop-up de error y mantiene abierto el modal', async () => {
-    TestBed.inject(AuthService).login('Administrador', 'admin', 'admin');
+    TestBed.inject(AuthService).login('admin', 'admin');
     await harness.navigateByUrl('/panel/razas');
     const el = harness.routeNativeElement as HTMLElement;
     el.querySelector<HTMLButtonElement>('button.btn-green')!.click();
@@ -101,7 +101,7 @@ describe('Flujos principales', () => {
 
   it('ficha: si el navegador bloquea la ventana de impresión se muestra un pop-up de error', async () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
-    TestBed.inject(AuthService).login('Tutor', 'tutor', 'tutor');
+    TestBed.inject(AuthService).login('tutor', 'tutor');
     await harness.navigateByUrl('/panel/reportes');
     const el = harness.routeNativeElement as HTMLElement;
     const button = (text: string) =>
@@ -117,5 +117,18 @@ describe('Flujos principales', () => {
       { kind: 'error', text: expect.stringContaining('ventanas emergentes') },
     ]);
     vi.restoreAllMocks();
+  });
+
+  it('login: no pide elegir el rol; se deduce de las credenciales', async () => {
+    await harness.navigateByUrl('/acceder');
+    const el = harness.routeNativeElement as HTMLElement;
+    expect(el.querySelector('select')).toBeNull();
+
+    type(el.querySelector('input[type=text]')!, 'admin');
+    type(el.querySelector('input[type=password]')!, 'admin');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(AuthService).role()).toBe('Administrador');
+    expect(TestBed.inject(Router).url).toBe('/panel/principal');
   });
 });

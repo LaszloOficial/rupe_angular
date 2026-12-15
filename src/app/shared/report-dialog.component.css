@@ -5,11 +5,11 @@
   gap: 12px;
 }
 h2 {
-  color: var(--navy);
+  color: var(--heading);
   margin: 0 0 12px;
 }
 h3 {
-  color: var(--navy);
+  color: var(--heading);
   margin: 14px 0 10px;
 }
 .summary {
@@ -25,7 +25,7 @@ h3 {
   border-radius: 10px;
 }
 .photo-empty {
-  background: var(--light);
+  background: var(--surface-2);
   display: grid;
   place-items: center;
   font-size: 60px;
@@ -44,7 +44,7 @@ h3 {
   text-align: center;
 }
 .sighting {
-  background: var(--light);
+  background: var(--surface-2);
   padding: 10px;
   border-radius: 8px;
   margin-bottom: 8px;

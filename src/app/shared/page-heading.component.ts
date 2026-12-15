@@ -13,7 +13,7 @@ import { Component, input } from '@angular/core';
       margin-bottom: 22px;
     }
     h2 {
-      color: var(--navy);
+      color: var(--heading);
       margin: 0 0 7px;
       font-size: 25px;
     }

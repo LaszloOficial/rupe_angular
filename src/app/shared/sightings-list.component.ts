@@ -32,7 +32,7 @@ import { Report } from '../core/models';
       min-width: 180px;
     }
     .sighting {
-      background: var(--light);
+      background: var(--surface-2);
       padding: 10px;
       border-radius: 8px;
       font-size: 12px;
@@ -42,7 +42,7 @@ import { Report } from '../core/models';
     }
     .place {
       font-weight: 700;
-      color: var(--navy);
+      color: var(--heading);
     }
     img {
       width: 130px;

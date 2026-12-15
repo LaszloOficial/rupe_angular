@@ -20,7 +20,7 @@
   border-radius: 6px;
   font-size: 15px;
   line-height: 1.4;
-  box-shadow: 0 6px 18px rgba(20, 50, 80, 0.18);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   animation: toast-in 0.2s ease-out;
 }
 
@@ -54,7 +54,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #6c757d;
+  color: #9fb0c6;
   cursor: pointer;
 }
 .close svg {
@@ -66,34 +66,34 @@
   stroke-linecap: round;
 }
 .close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #212529;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 .toast-neutral {
-  background: #e2e3e5;
-  border-color: #d3d6d8;
-  color: #41464b;
+  background: #252d3a;
+  border-color: #3a4557;
+  color: #d5dce6;
 }
 .toast-info {
-  background: #cff4fc;
-  border-color: #b6effb;
-  color: #055160;
+  background: #0b2e3a;
+  border-color: #0e5a70;
+  color: #7fdcf3;
 }
 .toast-success {
-  background: #d1e7dd;
-  border-color: #badbcc;
-  color: #0f5132;
+  background: #0d2c20;
+  border-color: #17583f;
+  color: #7fd1a8;
 }
 .toast-warning {
-  background: #fff3cd;
-  border-color: #ffecb5;
-  color: #664d03;
+  background: #33290a;
+  border-color: #6b5410;
+  color: #f4d26b;
 }
 .toast-error {
-  background: #f8d7da;
-  border-color: #f1aeb5;
-  color: #842029;
+  background: #34141a;
+  border-color: #7a2630;
+  color: #f19aa3;
 }
 
 @keyframes toast-in {

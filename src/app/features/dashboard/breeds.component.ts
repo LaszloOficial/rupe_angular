@@ -12,7 +12,7 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
   templateUrl: './breeds.component.html',
   styles: `
     h2 {
-      color: var(--navy);
+      color: var(--heading);
       margin-top: 0;
     }
     .actions {
