@@ -1,0 +1,44 @@
+<main class="login">
+  <div class="card">
+    <div class="icon" aria-hidden="true">🐾</div>
+    <h2>Acceder a RUPE</h2>
+    <p class="intro">Selecciona el tipo de cuenta e ingresa tus credenciales.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label class="field">
+        <span>Ingresar como</span>
+        <select formControlName="role">
+          @for (role of roles; track role) {
+            <option [value]="role">{{ role }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Usuario</span>
+        <input
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          placeholder="Ingresa tu usuario"
+        />
+      </label>
+      <label class="field">
+        <span>Contraseña</span>
+        <input
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Ingresa tu contraseña"
+        />
+      </label>
+
+      @if (error()) {
+        <div class="banner banner-error" role="alert">⚠ {{ error() }}</div>
+      }
+      <button type="submit" class="btn btn-block submit">Iniciar sesión</button>
+    </form>
+
+    <a routerLink="/" class="btn-link">← Volver al inicio</a>
+    <p class="demo">Demo: tutor / tutor · admin / admin</p>
+  </div>
+</main>

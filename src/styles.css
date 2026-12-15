@@ -1,0 +1,246 @@
+/* Paleta y tipografía del prototipo de Figma Sites */
+:root {
+  --navy: #173b63;
+  --blue: #2878b9;
+  --light: #eaf3fa;
+  --orange: #f29b38;
+  --bg: #f5f7fa;
+  --text: #25364a;
+  --muted: #718096;
+  --white: #ffffff;
+  --border: #e1e8ef;
+  --green: #25845d;
+  --red: #c0392b;
+  --disabled: #bfc8d2;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Las páginas enrutadas llenan el espacio entre cabecera y pie */
+.page > :not(router-outlet) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 13px;
+}
+.tiny {
+  font-size: 12px;
+}
+.mt-18 {
+  margin-top: 18px;
+}
+.section-title {
+  color: var(--navy);
+}
+
+/* Botones */
+.btn {
+  display: inline-block;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 17px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  background: var(--blue);
+}
+.btn-green {
+  background: var(--green);
+}
+.btn-orange {
+  background: var(--orange);
+}
+.btn-red {
+  background: var(--red);
+}
+.btn-outline {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 400;
+}
+.btn-ghost-light {
+  background: transparent;
+  border: 1px solid #fff;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-weight: 400;
+}
+.btn-block {
+  width: 100%;
+}
+.btn:disabled {
+  background: var(--disabled);
+  cursor: not-allowed;
+}
+.btn-link {
+  display: block;
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  text-align: center;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  color: var(--blue);
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Formularios */
+.form-card {
+  max-width: 500px;
+  background: #fff;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+}
+.field {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--text);
+  font-size: 14px;
+}
+.field > span {
+  display: block;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+.field input,
+.field select,
+.field textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+}
+.field input[type='file'] {
+  padding: 9px;
+}
+.field textarea {
+  resize: vertical;
+}
+.preview {
+  margin-top: 10px;
+  width: 130px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.hint-error {
+  color: var(--red);
+  font-size: 13px;
+}
+
+/* Mensajes */
+.banner {
+  padding: 13px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+.banner-success {
+  background: #e5f5ec;
+  color: var(--green);
+}
+.banner-error {
+  background: #fdecec;
+  color: var(--red);
+}
+.banner.banner-inline {
+  background: none;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+/* Tablas y tarjetas de indicadores */
+.table-wrap {
+  overflow-x: auto;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.table-wrap th {
+  background: var(--light);
+  padding: 13px;
+  color: var(--navy);
+  white-space: nowrap;
+}
+.table-wrap td {
+  padding: 13px;
+  vertical-align: top;
+}
+.table-wrap tbody tr {
+  border-top: 1px solid var(--border);
+}
+.stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+/* Modales */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(15, 35, 55, 0.55);
+}
+.modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  padding: 25px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+.modal:focus {
+  outline: none;
+}

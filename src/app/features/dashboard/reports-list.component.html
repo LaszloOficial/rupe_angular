@@ -1,0 +1,60 @@
+<app-page-heading
+  [title]="isAdmin() ? 'Reportes' : 'Mis reportes'"
+  subtitle="Consulta los reportes de mascotas extraviadas y sus avistamientos."
+/>
+@if (!isAdmin()) {
+  <a class="btn btn-orange" routerLink="/panel/reportes/nuevo">＋ Crear reporte</a>
+}
+
+<div class="table-wrap mt-18">
+  <table>
+    <thead>
+      <tr>
+        <th>Folio</th>
+        <th>Mascota</th>
+        @if (isAdmin()) {
+          <th>Usuario</th>
+        }
+        <th>Última ubicación</th>
+        <th>Fecha</th>
+        <th>Estado</th>
+        <th>Avistamientos</th>
+        <th>{{ isAdmin() ? 'Acciones' : 'Ficha / PDF' }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of list(); track r.id) {
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.pet }}</td>
+          @if (isAdmin()) {
+            <td>{{ r.user }}</td>
+          }
+          <td>{{ r.place }}</td>
+          <td>{{ r.date }}</td>
+          <td>{{ r.status }}</td>
+          <td><app-sightings-list [report]="r" /></td>
+          <td>
+            @if (!isAdmin()) {
+              <button type="button" class="btn" (click)="selectedId.set(r.id)">
+                Ver ficha y generar PDF
+              </button>
+            } @else if (r.status === 'Activo') {
+              <button type="button" class="btn btn-red" (click)="cancel(r.id)">Cancelar</button>
+            } @else {
+              —
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="isAdmin() ? 8 : 7" class="muted">No hay reportes registrados.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (selected(); as report) {
+  <app-report-dialog [report]="report" (closed)="selectedId.set(null)" />
+}

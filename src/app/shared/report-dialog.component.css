@@ -1,0 +1,72 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+h2 {
+  color: var(--navy);
+  margin: 0 0 12px;
+}
+h3 {
+  color: var(--navy);
+  margin: 14px 0 10px;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: flex-start;
+}
+.photo {
+  width: 190px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.photo-empty {
+  background: var(--light);
+  display: grid;
+  place-items: center;
+  font-size: 60px;
+}
+.data {
+  flex: 1;
+  min-width: 190px;
+}
+.data h3 {
+  margin-top: 0;
+}
+.data p {
+  margin: 8px 0;
+}
+.qr {
+  text-align: center;
+}
+.sighting {
+  background: var(--light);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.sighting img {
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  margin-top: 7px;
+  border-radius: 6px;
+  display: block;
+}
+.tiny {
+  font-size: 12px;
+}
+.error {
+  color: var(--red);
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}

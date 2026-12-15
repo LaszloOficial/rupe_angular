@@ -1,0 +1,75 @@
+.home {
+  max-width: 1050px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 45px 22px;
+}
+.hero {
+  text-align: center;
+  padding: 45px 10px 55px;
+}
+.hero-icon {
+  font-size: 60px;
+}
+h1 {
+  color: var(--navy);
+  font-size: 38px;
+  margin: 0 0 12px;
+}
+.hero p {
+  color: var(--muted);
+  font-size: 17px;
+  max-width: 650px;
+  margin: auto;
+  line-height: 1.6;
+}
+h2 {
+  color: var(--navy);
+  margin: 0 0 17px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.lost-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.lost-photo {
+  background: var(--light);
+  height: 140px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 55px;
+}
+.lost-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lost-body {
+  padding: 17px;
+}
+h3 {
+  color: var(--navy);
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+.badge {
+  background: #fff2df;
+  color: #a86412;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.sightings-title {
+  color: var(--navy);
+  font-size: 13px;
+}
+.sightings {
+  margin-top: 8px;
+}

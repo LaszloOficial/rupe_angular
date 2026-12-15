@@ -1,0 +1,35 @@
+<main class="home">
+  <section class="hero">
+    <div class="hero-icon" aria-hidden="true">🐾</div>
+    <h1>Ayúdanos a reunirlos con su familia</h1>
+    <p>
+      RUPE facilita el registro y la búsqueda de perros extraviados mediante reportes y
+      avistamientos en la Ciudad de México.
+    </p>
+  </section>
+
+  <h2>Mascotas extraviadas</h2>
+  <div class="grid">
+    @for (r of lost(); track r.id) {
+      <article class="lost-card">
+        <div class="lost-photo">
+          @if (photoOf(r); as photo) {
+            <img [src]="photo" [alt]="r.pet" />
+          } @else {
+            <span aria-hidden="true">🐕</span>
+          }
+        </div>
+        <div class="lost-body">
+          <h3>{{ r.pet }}</h3>
+          <p class="muted small">Última ubicación: {{ r.place }}</p>
+          <span class="badge">Extraviado</span>
+          <p class="muted tiny">Folio: {{ r.id }}</p>
+          <strong class="sightings-title">Avistamientos ({{ r.sightings.length }})</strong>
+          <div class="sightings"><app-sightings-list [report]="r" /></div>
+        </div>
+      </article>
+    } @empty {
+      <p class="muted">No hay mascotas extraviadas por ahora.</p>
+    }
+  </div>
+</main>

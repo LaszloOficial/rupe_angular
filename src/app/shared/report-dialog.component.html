@@ -1,0 +1,54 @@
+<app-modal [label]="'Ficha de búsqueda ' + report().id" [maxWidth]="720" (closed)="closed.emit()">
+  <div class="head">
+    <h2>Ficha de búsqueda · {{ report().id }}</h2>
+    <button type="button" class="btn btn-outline" aria-label="Cerrar" (click)="closed.emit()">
+      ✕
+    </button>
+  </div>
+
+  <div class="summary">
+    <div>
+      @if (pet()?.photo) {
+        <img class="photo" [src]="pet()?.photo" [alt]="report().pet" />
+      } @else {
+        <div class="photo photo-empty">🐕</div>
+      }
+    </div>
+    <div class="data">
+      <h3>{{ report().pet }}</h3>
+      <p><b>Raza:</b> {{ pet()?.breed || 'No especificada' }}</p>
+      <p><b>Color:</b> {{ pet()?.color || 'No especificado' }}</p>
+      <p><b>Fecha de extravío:</b> {{ report().date }}</p>
+      <p><b>Última ubicación conocida:</b> {{ report().place }}</p>
+      <p><b>Estado:</b> {{ report().status }}</p>
+    </div>
+    @if (qr()) {
+      <div class="qr">
+        <img [src]="qr()" alt="Código QR del reporte" width="150" height="150" />
+        <div class="muted tiny">QR con datos del reporte</div>
+      </div>
+    }
+  </div>
+
+  <h3>Avistamientos</h3>
+  @for (s of report().sightings; track s.id) {
+    <div class="sighting">
+      <b>{{ s.date }} · {{ s.place }}</b>
+      <div>{{ s.notes || 'Sin observaciones' }}</div>
+      @if (s.photo) {
+        <img [src]="s.photo" alt="Avistamiento" />
+      }
+    </div>
+  } @empty {
+    <p class="muted">No hay avistamientos registrados.</p>
+  }
+
+  <p class="muted tiny">La ficha y el código QR no incluyen datos personales del tutor.</p>
+  @if (printError()) {
+    <p class="error" role="alert">{{ printError() }}</p>
+  }
+  <div class="actions">
+    <button type="button" class="btn btn-outline" (click)="closed.emit()">Cerrar</button>
+    <button type="button" class="btn btn-green" (click)="print()">Imprimir / Guardar PDF</button>
+  </div>
+</app-modal>
