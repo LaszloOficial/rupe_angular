@@ -51,9 +51,6 @@
         <span>Descripción</span>
         <textarea formControlName="description" rows="3"></textarea>
       </label>
-      @if (formError()) {
-        <p class="hint-error" role="alert">{{ formError() }}</p>
-      }
       <div class="actions">
         <button type="button" class="btn btn-outline" (click)="dialogOpen.set(false)">
           Cerrar

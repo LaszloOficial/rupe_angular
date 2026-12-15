@@ -44,9 +44,6 @@
   }
 
   <p class="muted tiny">La ficha y el código QR no incluyen datos personales del tutor.</p>
-  @if (printError()) {
-    <p class="error" role="alert">{{ printError() }}</p>
-  }
   <div class="actions">
     <button type="button" class="btn btn-outline" (click)="closed.emit()">Cerrar</button>
     <button type="button" class="btn btn-green" (click)="print()">Imprimir / Guardar PDF</button>

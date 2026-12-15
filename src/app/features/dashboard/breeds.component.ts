@@ -32,7 +32,6 @@ export class BreedsComponent {
 
   protected readonly dialogOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
-  protected readonly formError = signal('');
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', Validators.required],
     description: '',
@@ -41,7 +40,6 @@ export class BreedsComponent {
   protected openEditor(breed?: Breed): void {
     this.editingId.set(breed?.id ?? null);
     this.form.reset({ name: breed?.name ?? '', description: breed?.description ?? '' });
-    this.formError.set('');
     this.dialogOpen.set(true);
   }
 
@@ -50,7 +48,7 @@ export class BreedsComponent {
     const isNew = this.editingId() === null;
     const result = this.breeds.save(this.editingId(), name, description);
     if (!result.ok) {
-      this.formError.set(result.error);
+      this.notifications.error(result.error);
       return;
     }
     this.dialogOpen.set(false);

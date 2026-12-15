@@ -60,10 +60,6 @@ h3 {
 .tiny {
   font-size: 12px;
 }
-.error {
-  color: var(--red);
-  font-size: 13px;
-}
 .actions {
   display: flex;
   justify-content: flex-end;

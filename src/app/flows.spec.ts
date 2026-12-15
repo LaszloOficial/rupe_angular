@@ -33,7 +33,9 @@ describe('Flujos principales', () => {
     type(el.querySelector('input[type=password]')!, 'mala');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     harness.detectChanges();
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('incorrectos');
+    expect(TestBed.inject(NotificationService).toasts()).toMatchObject([
+      { kind: 'error', text: expect.stringContaining('incorrectos') },
+    ]);
 
     type(el.querySelector('input[type=password]')!, 'tutor');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -79,5 +81,41 @@ describe('Flujos principales', () => {
     expect(router.url).toBe('/panel/principal');
     await harness.navigateByUrl('/panel/mascotas');
     expect(router.url).toBe('/panel/mascotas');
+  });
+
+  it('razas: un nombre duplicado muestra un pop-up de error y mantiene abierto el modal', async () => {
+    TestBed.inject(AuthService).login('Administrador', 'admin', 'admin');
+    await harness.navigateByUrl('/panel/razas');
+    const el = harness.routeNativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button.btn-green')!.click();
+    harness.detectChanges();
+    type(el.querySelector('.modal input')!, 'labrador');
+    el.querySelector('.modal form')!.dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+
+    expect(TestBed.inject(NotificationService).toasts()).toMatchObject([
+      { kind: 'error', text: 'Ya existe una raza con ese nombre.' },
+    ]);
+    expect(el.querySelector('.modal')).not.toBeNull();
+  });
+
+  it('ficha: si el navegador bloquea la ventana de impresión se muestra un pop-up de error', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    TestBed.inject(AuthService).login('Tutor', 'tutor', 'tutor');
+    await harness.navigateByUrl('/panel/reportes');
+    const el = harness.routeNativeElement as HTMLElement;
+    const button = (text: string) =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+        b.textContent?.includes(text),
+      )!;
+    button('Ver ficha').click();
+    harness.detectChanges();
+    button('Imprimir').click();
+    harness.detectChanges();
+
+    expect(TestBed.inject(NotificationService).toasts()).toMatchObject([
+      { kind: 'error', text: expect.stringContaining('ventanas emergentes') },
+    ]);
+    vi.restoreAllMocks();
   });
 });

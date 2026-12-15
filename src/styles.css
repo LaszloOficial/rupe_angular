@@ -168,15 +168,6 @@ body {
 }
 
 /* Mensajes */
-.banner {
-  padding: 13px;
-  border-radius: 8px;
-  margin-bottom: 18px;
-}
-.banner-error {
-  background: #fdecec;
-  color: var(--red);
-}
 
 /* Tablas y tarjetas de indicadores */
 .table-wrap {

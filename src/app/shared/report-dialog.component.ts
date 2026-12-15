@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { Report } from '../core/models';
+import { NotificationService } from '../core/services/notification.service';
 import { PetService } from '../core/services/pet.service';
 import { ReportPrintService } from '../core/services/report-print.service';
 import { ModalComponent } from './modal.component';
@@ -17,10 +18,10 @@ export class ReportDialogComponent {
 
   private readonly pets = inject(PetService);
   private readonly printer = inject(ReportPrintService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly pet = computed(() => this.pets.findForReport(this.report()));
   protected readonly qr = signal('');
-  protected readonly printError = signal('');
 
   constructor() {
     effect((onCleanup) => {
@@ -35,6 +36,6 @@ export class ReportDialogComponent {
 
   protected print(): void {
     const opened = this.printer.print(this.report(), this.pet());
-    this.printError.set(opened ? '' : 'Permite las ventanas emergentes para generar el PDF.');
+    if (!opened) this.notifications.error('Permite las ventanas emergentes para generar el PDF.');
   }
 }
