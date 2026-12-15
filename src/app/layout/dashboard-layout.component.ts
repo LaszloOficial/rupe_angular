@@ -2,12 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MENUS } from '../core/menus';
 import { AuthService } from '../core/services/auth.service';
-import { FlashMessageComponent } from '../shared/flash-message.component';
 
 /** Estructura del área autenticada: menú lateral según el rol y zona de contenido. */
 @Component({
   selector: 'app-dashboard-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, FlashMessageComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="dashboard">
       <aside class="sidebar">
@@ -24,7 +23,6 @@ import { FlashMessageComponent } from '../shared/flash-message.component';
         </nav>
       </aside>
       <main class="content">
-        <app-flash-message />
         <router-outlet />
       </main>
     </div>

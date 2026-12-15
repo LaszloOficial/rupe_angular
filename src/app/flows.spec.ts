@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AuthService } from './core/services/auth.service';
+import { NotificationService } from './core/services/notification.service';
 import { ReportService } from './core/services/report.service';
 
 function type(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -60,7 +61,9 @@ describe('Flujos principales', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     harness.detectChanges();
 
-    expect(el.querySelector('.banner-success')?.textContent).toContain('RU-001');
+    expect(TestBed.inject(NotificationService).toasts()).toMatchObject([
+      { kind: 'success', text: expect.stringContaining('RU-001') },
+    ]);
     expect(TestBed.inject(ReportService).findByFolio('RU-001')?.sightings[0].notes).toBe(
       'Vi al perro cerca del parque',
     );

@@ -7,7 +7,6 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReportService } from '../../core/services/report.service';
 import { todayIso } from '../../core/utils';
-import { FlashMessageComponent } from '../../shared/flash-message.component';
 import { ImageFieldComponent } from '../../shared/image-field.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 
@@ -38,7 +37,6 @@ const MEMBER_LABELS = {
     ReactiveFormsModule,
     NgTemplateOutlet,
     RouterLink,
-    FlashMessageComponent,
     ImageFieldComponent,
     PageHeadingComponent,
   ],

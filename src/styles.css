@@ -173,18 +173,9 @@ body {
   border-radius: 8px;
   margin-bottom: 18px;
 }
-.banner-success {
-  background: #e5f5ec;
-  color: var(--green);
-}
 .banner-error {
   background: #fdecec;
   color: var(--red);
-}
-.banner.banner-inline {
-  background: none;
-  padding: 0;
-  margin-bottom: 14px;
 }
 
 /* Tablas y tarjetas de indicadores */

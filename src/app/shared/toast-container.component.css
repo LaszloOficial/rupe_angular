@@ -1,0 +1,109 @@
+.toasts {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2000; /* por encima de los modales */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: 0 6px 18px rgba(20, 50, 80, 0.18);
+  animation: toast-in 0.2s ease-out;
+}
+
+.message {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #6c757d;
+  cursor: pointer;
+}
+.close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.close:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #212529;
+}
+
+.toast-neutral {
+  background: #e2e3e5;
+  border-color: #d3d6d8;
+  color: #41464b;
+}
+.toast-info {
+  background: #cff4fc;
+  border-color: #b6effb;
+  color: #055160;
+}
+.toast-success {
+  background: #d1e7dd;
+  border-color: #badbcc;
+  color: #0f5132;
+}
+.toast-warning {
+  background: #fff3cd;
+  border-color: #ffecb5;
+  color: #664d03;
+}
+.toast-error {
+  background: #f8d7da;
+  border-color: #f1aeb5;
+  color: #842029;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

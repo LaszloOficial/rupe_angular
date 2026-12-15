@@ -1,0 +1,46 @@
+<div class="toasts">
+  @for (toast of notifications.toasts(); track toast.id) {
+    <div
+      class="toast toast-{{ toast.kind }}"
+      [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
+      (mouseenter)="notifications.pause(toast.id)"
+      (mouseleave)="notifications.resume(toast.id)"
+      (focusin)="notifications.pause(toast.id)"
+      (focusout)="notifications.resume(toast.id)"
+    >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        @switch (toast.kind) {
+          @case ('success') {
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12.5l2.7 2.7L16 9.5" />
+          }
+          @case ('warning') {
+            <path d="M12 3.8l9.2 15.7H2.8z" />
+            <path d="M12 10v4.2" />
+            <circle class="dot" cx="12" cy="16.7" r=".8" />
+          }
+          @case ('error') {
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9l6 6M15 9l-6 6" />
+          }
+          @default {
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5" />
+            <circle class="dot" cx="12" cy="8" r=".8" />
+          }
+        }
+      </svg>
+      <span class="message">{{ toast.text }}</span>
+      <button
+        type="button"
+        class="close"
+        aria-label="Cerrar mensaje"
+        (click)="notifications.dismiss(toast.id)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  }
+</div>
