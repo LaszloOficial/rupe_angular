@@ -15,15 +15,15 @@
       </tr>
     </thead>
     <tbody>
-      @for (b of breeds.breeds(); track b.id) {
+      @for (r of razas.razas(); track r.id) {
         <tr>
-          <td>{{ b.id }}</td>
-          <td>{{ b.name }}</td>
-          <td>{{ b.description || 'Sin descripción' }}</td>
+          <td>{{ r.id }}</td>
+          <td>{{ r.nombre }}</td>
+          <td>{{ r.descripcion }}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn" (click)="openEditor(b)">Editar</button>
-              <button type="button" class="btn btn-red" (click)="remove(b)">Eliminar</button>
+              <button type="button" class="btn" (click)="openEditor(r)">Editar</button>
+              <button type="button" class="btn btn-red" (click)="remove(r)">Eliminar</button>
             </div>
           </td>
         </tr>
@@ -44,18 +44,18 @@
     <h2>{{ editingId() === null ? 'Agregar raza' : 'Actualizar raza' }}</h2>
     <form [formGroup]="form" (ngSubmit)="save()">
       <label class="field">
-        <span>Nombre de la raza</span>
-        <input type="text" formControlName="name" required />
+        <span>Nombre de la raza *</span>
+        <input type="text" formControlName="nombre" maxlength="25" />
       </label>
       <label class="field">
-        <span>Descripción</span>
-        <textarea formControlName="description" rows="3"></textarea>
+        <span>Descripción *</span>
+        <textarea formControlName="descripcion" rows="3" maxlength="100"></textarea>
       </label>
       <div class="actions">
         <button type="button" class="btn btn-outline" (click)="dialogOpen.set(false)">
           Cerrar
         </button>
-        <button type="submit" class="btn btn-green" [disabled]="form.invalid">Guardar</button>
+        <button type="submit" class="btn btn-green" [disabled]="!valid()">Guardar</button>
       </div>
     </form>
   </app-modal>

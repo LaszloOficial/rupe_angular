@@ -1,0 +1,63 @@
+<app-page-heading
+  title="Registrar mascota"
+  subtitle="Ingresa los datos de tu mascota y agrega fotografías si lo deseas."
+/>
+<form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
+  <label class="field">
+    <span>Nombre *</span>
+    <input type="text" formControlName="nombre" maxlength="30" placeholder="Nombre de la mascota" />
+  </label>
+  <label class="field">
+    <span>Sexo *</span>
+    <select formControlName="sexo">
+      <option [ngValue]="null">Selecciona el sexo</option>
+      @for (s of sexos; track s) {
+        <option [ngValue]="s">{{ s }}</option>
+      }
+    </select>
+  </label>
+  <label class="field">
+    <span>Fecha de nacimiento *</span>
+    <input type="date" formControlName="fechaNacimiento" [max]="today" />
+  </label>
+  <label class="field">
+    <span>Raza *</span>
+    <select formControlName="razaId">
+      <option [ngValue]="null">Selecciona una raza</option>
+      @for (r of razas(); track r.id) {
+        <option [ngValue]="r.id">{{ r.nombre }}</option>
+      }
+    </select>
+  </label>
+  <label class="field">
+    <span>Color principal *</span>
+    <input
+      type="text"
+      formControlName="colorPrincipal"
+      maxlength="30"
+      placeholder="Color principal"
+    />
+  </label>
+  <label class="field">
+    <span>Color secundario</span>
+    <input
+      type="text"
+      formControlName="colorSecundario"
+      maxlength="30"
+      placeholder="Color secundario (opcional)"
+    />
+  </label>
+  <label class="field">
+    <span>Descripción</span>
+    <textarea
+      formControlName="descripcion"
+      rows="3"
+      maxlength="500"
+      placeholder="Señas particulares, collar, comportamiento…"
+    ></textarea>
+  </label>
+  <app-images-field label="Fotografías de la mascota" formControlName="fotos" />
+
+  <p class="muted tiny">* Campos obligatorios</p>
+  <button type="submit" class="btn btn-green" [disabled]="!valid()">Guardar mascota</button>
+</form>

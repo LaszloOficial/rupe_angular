@@ -23,12 +23,26 @@ h3 {
   height: 160px;
   object-fit: cover;
   border-radius: 10px;
+  display: block;
 }
 .photo-empty {
   background: var(--surface-2);
   display: grid;
   place-items: center;
   font-size: 60px;
+}
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 190px;
+}
+.thumbs img {
+  width: 56px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
 }
 .data {
   flex: 1;
@@ -43,19 +57,11 @@ h3 {
 .qr {
   text-align: center;
 }
-.sighting {
-  background: var(--surface-2);
-  padding: 10px;
-  border-radius: 8px;
-  margin-bottom: 8px;
-}
-.sighting img {
-  width: 120px;
-  height: 90px;
-  object-fit: cover;
-  margin-top: 7px;
-  border-radius: 6px;
-  display: block;
+.historial {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.7;
 }
 .tiny {
   font-size: 12px;

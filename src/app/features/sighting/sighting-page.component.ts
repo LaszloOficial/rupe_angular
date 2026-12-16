@@ -1,31 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Foto, Punto } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { ReportService } from '../../core/services/report.service';
-import { todayIso } from '../../core/utils';
-import { ImageFieldComponent } from '../../shared/image-field.component';
+import { ReporteService } from '../../core/services/reporte.service';
+import { formatFolio, nowLocalIso } from '../../core/utils';
+import { ImagesFieldComponent } from '../../shared/images-field.component';
+import { LocationFieldComponent } from '../../shared/location-field.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
-
-const PUBLIC_LABELS = {
-  place: 'Alcaldía, colonia o dirección',
-  reporter: 'Tu nombre',
-  reporterHint: 'Nombre completo',
-  phone: 'Teléfono de contacto',
-  notes: 'Descripción del avistamiento',
-  notesHint: 'Describe dónde y cómo viste al perrito',
-};
-const MEMBER_LABELS = {
-  place: 'Alcaldía o colonia',
-  reporter: 'Nombre de quien reporta',
-  reporterHint: 'Nombre',
-  phone: 'Teléfono',
-  notes: 'Observaciones',
-  notesHint: 'Describe lo que observaste',
-};
 
 /**
  * Formulario de avistamiento. Se usa en dos rutas:
@@ -37,7 +22,8 @@ const MEMBER_LABELS = {
     ReactiveFormsModule,
     NgTemplateOutlet,
     RouterLink,
-    ImageFieldComponent,
+    ImagesFieldComponent,
+    LocationFieldComponent,
     PageHeadingComponent,
   ],
   templateUrl: './sighting-page.component.html',
@@ -59,43 +45,51 @@ const MEMBER_LABELS = {
 })
 export class SightingPageComponent {
   private readonly auth = inject(AuthService);
-  private readonly reports = inject(ReportService);
+  private readonly reportes = inject(ReporteService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly today = todayIso();
+  protected readonly now = nowLocalIso();
   protected readonly isMember = this.auth.isLoggedIn;
-  protected readonly labels = computed(() => (this.isMember() ? MEMBER_LABELS : PUBLIC_LABELS));
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    report: '',
-    date: '',
-    place: '',
-    reporter: '',
-    phone: '',
-    email: '',
-    notes: '',
-    photo: '',
+  // Límites de longitud de las columnas de la tabla `avistamiento`. Los datos de contacto son opcionales.
+  protected readonly form = this.fb.group({
+    folio: ['', Validators.required],
+    fecha: [nowLocalIso(), Validators.required],
+    lugar: this.fb.control<Punto | null>(null, Validators.required),
+    nombre: ['', Validators.maxLength(50)],
+    apellidoPaterno: ['', Validators.maxLength(50)],
+    apellidoMaterno: ['', Validators.maxLength(50)],
+    telefono: ['', Validators.maxLength(20)],
+    email: ['', [Validators.email, Validators.maxLength(255)]],
+    direccion: ['', Validators.maxLength(255)],
+    observaciones: ['', Validators.maxLength(500)],
+    fotos: this.fb.control<Foto[]>([]),
   });
 
-  private readonly folio = toSignal(this.form.controls.report.valueChanges, { initialValue: '' });
-  /** Solo se puede enviar si el folio corresponde a un reporte activo. */
-  protected readonly isValid = computed(
-    () => this.reports.findByFolio(this.folio())?.status === 'Activo',
+  private readonly folio = toSignal(this.form.controls.folio.valueChanges, { initialValue: '' });
+  private readonly status = toSignal(this.form.statusChanges, { initialValue: this.form.status });
+  private readonly folioActivo = computed(
+    () => this.reportes.porFolio(this.folio())?.estado === 'Activo',
   );
-  protected readonly showFolioHint = computed(() => this.folio().trim() !== '' && !this.isValid());
+  /** Solo se puede enviar con un folio de reporte activo y el formulario completo. */
+  protected readonly puedeEnviar = computed(() => this.folioActivo() && this.status() === 'VALID');
+  protected readonly mostrarAyudaFolio = computed(
+    () => this.folio().trim() !== '' && !this.folioActivo(),
+  );
 
   protected async submit(): Promise<void> {
-    const { report, ...sighting } = this.form.getRawValue();
-    const result = this.reports.addSighting(report, sighting);
+    const { folio, ...datos } = this.form.getRawValue();
+    const result = this.reportes.agregarAvistamiento(folio, { ...datos, lugar: datos.lugar! });
     if (!result.ok) {
       this.notifications.error(result.error);
       return;
     }
-    this.form.reset();
+    this.form.reset({ fecha: nowLocalIso() });
     if (this.isMember()) await this.router.navigateByUrl('/panel/reportes');
     this.notifications.success(
-      `¡El avistamiento se agregó correctamente al reporte ${result.value}!`,
+      `¡El avistamiento se agregó correctamente al reporte ${formatFolio(result.value)}!`,
     );
   }
 }

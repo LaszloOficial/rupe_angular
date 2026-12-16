@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { DEMO_USERS } from '../../core/mock-data';
+import { Component, inject } from '@angular/core';
+import { Usuario } from '../../core/models';
+import { UsuarioService } from '../../core/services/usuario.service';
+import { nombreCompleto } from '../../core/utils';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 
 @Component({
@@ -15,18 +17,20 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
         <thead>
           <tr>
             <th>Nombre</th>
+            <th>Usuario</th>
             <th>Correo</th>
+            <th>Teléfono</th>
             <th>Rol</th>
-            <th>Estado</th>
           </tr>
         </thead>
         <tbody>
-          @for (u of users; track u.email) {
+          @for (u of usuarios.usuarios(); track u.id) {
             <tr>
-              <td>{{ u.name }}</td>
+              <td>{{ nombre(u) }}</td>
+              <td>{{ u.nombreUsuario }}</td>
               <td>{{ u.email }}</td>
-              <td>{{ u.role }}</td>
-              <td>{{ u.status }}</td>
+              <td>{{ u.telefono }}</td>
+              <td>{{ u.rol }}</td>
             </tr>
           }
         </tbody>
@@ -35,5 +39,8 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
   `,
 })
 export class UsersComponent {
-  protected readonly users = DEMO_USERS;
+  protected readonly usuarios = inject(UsuarioService);
+  protected nombre(u: Usuario): string {
+    return nombreCompleto(u);
+  }
 }

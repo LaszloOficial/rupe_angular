@@ -1,20 +1,23 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { Report } from '../../core/models';
-import { PetService } from '../../core/services/pet.service';
-import { ReportService } from '../../core/services/report.service';
+import { Reporte } from '../../core/models';
+import { MascotaService } from '../../core/services/mascota.service';
+import { ReporteService } from '../../core/services/reporte.service';
+import { FolioPipe } from '../../shared/folio.pipe';
+import { MapLinkComponent } from '../../shared/map-link.component';
 import { SightingsListComponent } from '../../shared/sightings-list.component';
 
 @Component({
   selector: 'app-home',
-  imports: [SightingsListComponent],
+  imports: [DatePipe, DecimalPipe, FolioPipe, MapLinkComponent, SightingsListComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })
 export class HomeComponent {
-  private readonly pets = inject(PetService);
-  protected readonly lost = inject(ReportService).activeReports;
+  private readonly mascotas = inject(MascotaService);
+  protected readonly extraviados = inject(ReporteService).activos;
 
-  protected photoOf(report: Report): string | undefined {
-    return this.pets.findForReport(report)?.photo || undefined;
+  protected mascotaDe(reporte: Reporte) {
+    return this.mascotas.byId(reporte.mascotaId);
   }
 }

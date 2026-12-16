@@ -1,14 +1,17 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
-import { PetService } from '../../core/services/pet.service';
-import { ReportService } from '../../core/services/report.service';
+import { MascotaService } from '../../core/services/mascota.service';
+import { ReporteService } from '../../core/services/reporte.service';
+import { UsuarioService } from '../../core/services/usuario.service';
+import { FolioPipe } from '../../shared/folio.pipe';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 import { SightingsListComponent } from '../../shared/sightings-list.component';
 import { StatCardComponent } from '../../shared/stat-card.component';
 
 @Component({
   selector: 'app-panel',
-  imports: [PageHeadingComponent, StatCardComponent, SightingsListComponent],
+  imports: [DatePipe, FolioPipe, PageHeadingComponent, StatCardComponent, SightingsListComponent],
   template: `
     <app-page-heading
       [title]="'Panel de ' + auth.role()"
@@ -19,26 +22,26 @@ import { StatCardComponent } from '../../shared/stat-card.component';
       @if (isTutor()) {
         <app-stat-card
           label="Mis mascotas"
-          [value]="pets.pets().length"
+          [value]="misMascotas().length"
           detail="Mascotas registradas"
         />
-        <app-stat-card label="Mis reportes" [value]="activeCount()" detail="Reportes activos" />
-        <app-stat-card
-          label="Reportes resueltos"
-          [value]="resolvedCount()"
-          detail="Casos concluidos"
-        />
+        <app-stat-card label="Mis reportes" [value]="activos()" detail="Reportes activos" />
+        <app-stat-card label="Reportes resueltos" [value]="resueltos()" detail="Casos concluidos" />
       } @else {
-        <app-stat-card label="Usuarios" [value]="demoUsers" detail="Registros de demostración" />
-        <app-stat-card label="Mascotas" [value]="demoPets" detail="Registradas en RUPE" />
         <app-stat-card
-          label="Reportes activos"
-          [value]="activeCount()"
-          detail="Casos en seguimiento"
+          label="Usuarios"
+          [value]="usuarios.usuarios().length"
+          detail="Usuarios registrados"
         />
+        <app-stat-card
+          label="Mascotas"
+          [value]="mascotas.mascotas().length"
+          detail="Registradas en RUPE"
+        />
+        <app-stat-card label="Reportes activos" [value]="activos()" detail="Casos en seguimiento" />
         <app-stat-card
           label="Avistamientos"
-          [value]="reports.sightingCount()"
+          [value]="reportes.totalAvistamientos()"
           detail="Avistamientos registrados"
         />
       }
@@ -51,18 +54,18 @@ import { StatCardComponent } from '../../shared/stat-card.component';
           <tr>
             <th>Folio</th>
             <th>Mascota</th>
-            <th>Ubicación</th>
+            <th>Visto por última vez</th>
             <th>Estado</th>
             <th>Avistamientos</th>
           </tr>
         </thead>
         <tbody>
-          @for (r of recent(); track r.id) {
+          @for (r of recientes(); track r.id) {
             <tr>
-              <td>{{ r.id }}</td>
-              <td>{{ r.pet }}</td>
-              <td>{{ r.place }}</td>
-              <td>{{ r.status }}</td>
+              <td>{{ r.id | folio }}</td>
+              <td>{{ mascotas.byId(r.mascotaId)?.nombre }}</td>
+              <td>{{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ r.estado }}</td>
               <td><app-sightings-list [report]="r" /></td>
             </tr>
           } @empty {
@@ -77,22 +80,22 @@ import { StatCardComponent } from '../../shared/stat-card.component';
 })
 export class PanelComponent {
   protected readonly auth = inject(AuthService);
-  protected readonly pets = inject(PetService);
-  protected readonly reports = inject(ReportService);
-
-  // Cifras ilustrativas del prototipo, hasta que existan datos reales del backend.
-  protected readonly demoUsers = 125;
-  protected readonly demoPets = 86;
+  protected readonly mascotas = inject(MascotaService);
+  protected readonly reportes = inject(ReporteService);
+  protected readonly usuarios = inject(UsuarioService);
 
   protected readonly isTutor = computed(() => this.auth.role() === 'Tutor');
-  private readonly scoped = computed(() =>
-    this.isTutor() ? this.reports.forUser(this.auth.username()) : this.reports.reports(),
+  protected readonly misMascotas = computed(() =>
+    this.mascotas.deUsuario(this.auth.userId() ?? -1),
   );
-  protected readonly activeCount = computed(
-    () => this.scoped().filter((r) => r.status === 'Activo').length,
+  private readonly alcance = computed(() =>
+    this.isTutor() ? this.reportes.deUsuario(this.auth.userId() ?? -1) : this.reportes.reportes(),
   );
-  protected readonly resolvedCount = computed(
-    () => this.scoped().filter((r) => r.status === 'Resuelto').length,
+  protected readonly activos = computed(
+    () => this.alcance().filter((r) => r.estado === 'Activo').length,
   );
-  protected readonly recent = computed(() => this.scoped().slice(0, 3));
+  protected readonly resueltos = computed(
+    () => this.alcance().filter((r) => r.estado === 'Resuelto').length,
+  );
+  protected readonly recientes = computed(() => this.alcance().slice(0, 3));
 }

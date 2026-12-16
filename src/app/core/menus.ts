@@ -1,11 +1,11 @@
-import { Role } from './models';
+import { Rol } from './models';
 
 export interface MenuItem {
   label: string;
   path: string;
 }
 
-export const MENUS: Record<Role, MenuItem[]> = {
+export const MENUS: Record<Rol, MenuItem[]> = {
   Tutor: [
     { label: 'Panel principal', path: '/panel/principal' },
     { label: 'Mis mascotas', path: '/panel/mascotas' },

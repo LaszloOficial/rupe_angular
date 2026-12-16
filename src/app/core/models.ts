@@ -1,43 +1,108 @@
-export type Role = 'Tutor' | 'Administrador';
-export type ReportStatus = 'Activo' | 'Resuelto' | 'Cancelado';
+// Modelos que reflejan las tablas de la base de datos (columnas en camelCase).
+// Las contraseñas nunca llegan al cliente, por eso `Usuario` no las incluye.
 
-export interface Pet {
-  id: number;
-  name: string;
-  breed: string;
-  color: string;
-  status: string;
-  photo?: string;
+export type Rol = 'Tutor' | 'Administrador';
+export type Genero = 'Prefiero no contestar' | 'Hombre' | 'Mujer' | 'No binarie' | 'Otro';
+export type Sexo = 'Macho' | 'Hembra';
+export type EstadoReporte = 'Activo' | 'Resuelto' | 'Cancelado';
+export type TipoEvento = 'Creación' | 'Modificación';
+export type MimeType = 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
+
+export const SEXOS: Sexo[] = ['Macho', 'Hembra'];
+
+/** Punto geográfico (POINT SRID 4326): latitud y longitud en grados. */
+export interface Punto {
+  lat: number;
+  lng: number;
 }
 
-export interface Sighting {
+/** Tabla `raza`. */
+export interface Raza {
   id: number;
-  date: string;
-  place: string;
-  reporter: string;
-  phone: string;
+  nombre: string; // máx. 25, único
+  descripcion: string; // máx. 100, obligatoria y única
+}
+
+/** Tabla `usuario`. Fechas: `fechaNacimiento` yyyy-MM-dd; el resto yyyy-MM-ddTHH:mm. */
+export interface Usuario {
+  id: number;
+  nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  genero: Genero;
+  nombreUsuario: string;
+  fechaNacimiento: string;
+  telefono: string;
   email: string;
-  notes: string;
-  photo?: string;
+  direccion: string;
+  rol: Rol;
+  fechaCreacion: string;
+  fechaModificacion: string;
 }
 
-export type NewSighting = Omit<Sighting, 'id'>;
-
-export interface Report {
-  id: string;
-  petId?: number;
-  pet: string;
-  place: string;
-  date: string;
-  status: ReportStatus;
-  user: string;
-  sightings: Sighting[];
-}
-
-export interface Breed {
+/** Tabla `foto`. `src` es una URL data: mientras no haya backend; luego será la URL de la imagen. */
+export interface Foto {
   id: number;
-  name: string;
-  description: string;
+  mimeType: MimeType;
+  src: string;
+}
+
+/** Tabla `mascota` (con sus fotos). */
+export interface Mascota {
+  id: number;
+  nombre: string; // máx. 30
+  sexo: Sexo;
+  fechaNacimiento: string;
+  colorPrincipal: string; // máx. 30
+  colorSecundario: string | null; // máx. 30
+  descripcion: string | null; // máx. 500
+  usuarioId: number;
+  razaId: number;
+  fotos: Foto[];
+}
+
+/** Tabla `avistamiento` (con sus fotos). Los datos de contacto son opcionales. */
+export interface Avistamiento {
+  id: number;
+  fecha: string;
+  lugar: Punto;
+  nombre: string | null;
+  apellidoPaterno: string | null;
+  apellidoMaterno: string | null;
+  telefono: string | null;
+  email: string | null;
+  direccion: string | null;
+  observaciones: string | null; // máx. 500
+  reporteId: number;
+  fechaCreacion: string;
+  fotos: Foto[];
+}
+
+export type NuevoAvistamiento = Omit<Avistamiento, 'id' | 'reporteId' | 'fechaCreacion'>;
+
+/** Tabla `reporte` (con sus avistamientos). El folio «RU-001» es el id con formato. */
+export interface Reporte {
+  id: number;
+  estado: EstadoReporte;
+  fechaVistoUltimaVez: string;
+  lugarVistoUltimaVez: Punto;
+  recompensa: number | null;
+  mascotaId: number;
+  fechaCreacion: string;
+  fechaModificacion: string;
+  avistamientos: Avistamiento[];
+}
+
+/** Tabla `reporte_historial` (la llena un trigger en la base de datos). */
+export interface ReporteHistorial {
+  id: number;
+  reporteId: number;
+  tipoEvento: TipoEvento;
+  estadoAnterior: EstadoReporte | null;
+  estadoNuevo: EstadoReporte;
+  recompensaAnterior: number | null;
+  recompensaNueva: number | null;
+  fechaEvento: string;
 }
 
 /** Resultado de una operación que puede fallar con un mensaje para la persona usuaria. */

@@ -1,0 +1,33 @@
+<app-page-heading
+  title="Crear reporte de extravío"
+  subtitle="Selecciona una de tus mascotas e indica dónde y cuándo se vio por última vez."
+/>
+<form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
+  <label class="field">
+    <span>Mascota *</span>
+    <select formControlName="mascotaId">
+      <option [ngValue]="null">Selecciona una mascota</option>
+      @for (m of misMascotas(); track m.id) {
+        <option [ngValue]="m.id">{{ m.nombre }}</option>
+      }
+    </select>
+  </label>
+  @if (fotoSeleccionada(); as foto) {
+    <img class="preview pet-preview" [src]="foto" alt="Fotografía de la mascota seleccionada" />
+  }
+  <label class="field">
+    <span>Fecha y hora en que se vio por última vez *</span>
+    <input type="datetime-local" formControlName="fechaVistoUltimaVez" [max]="now" />
+  </label>
+  <app-location-field label="Lugar donde se vio por última vez *" formControlName="lugar" />
+  <label class="field">
+    <span>Recompensa (opcional)</span>
+    <input type="number" min="0" step="1" formControlName="recompensa" placeholder="Monto" />
+  </label>
+
+  <p class="muted tiny">* Campos obligatorios</p>
+  <button type="submit" class="btn btn-orange" [disabled]="!valid()">Registrar reporte</button>
+  @if (!misMascotas().length) {
+    <p class="hint-error">Primero debes registrar una mascota en «Registrar mascota».</p>
+  }
+</form>

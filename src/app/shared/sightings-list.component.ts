@@ -1,21 +1,26 @@
+import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
-import { Report } from '../core/models';
+import { Avistamiento, Reporte } from '../core/models';
+import { nombreCompleto } from '../core/utils';
+import { MapLinkComponent } from './map-link.component';
 
+/** Avistamientos de un reporte. Solo muestra el nombre de quien reporta, nunca sus datos de contacto. */
 @Component({
   selector: 'app-sightings-list',
+  imports: [DatePipe, MapLinkComponent],
   template: `
-    @if (report().sightings.length) {
+    @if (report().avistamientos.length) {
       <div class="list">
-        @for (s of report().sightings; track s.id) {
+        @for (a of report().avistamientos; track a.id) {
           <div class="sighting">
-            <div class="place">{{ s.place }}</div>
-            <div class="muted">Fecha: {{ s.date }}</div>
-            <div>Reportó: {{ s.reporter }}</div>
-            @if (s.notes) {
-              <div>{{ s.notes }}</div>
+            <div class="place"><app-map-link [punto]="a.lugar" /></div>
+            <div class="muted">{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}</div>
+            <div>Reportó: {{ reportero(a) }}</div>
+            @if (a.observaciones) {
+              <div>{{ a.observaciones }}</div>
             }
-            @if (s.photo) {
-              <img [src]="s.photo" alt="Fotografía del avistamiento" />
+            @for (foto of a.fotos; track foto.id) {
+              <img [src]="foto.src" alt="Fotografía del avistamiento" />
             }
           </div>
         }
@@ -42,7 +47,6 @@ import { Report } from '../core/models';
     }
     .place {
       font-weight: 700;
-      color: var(--heading);
     }
     img {
       width: 130px;
@@ -57,5 +61,8 @@ import { Report } from '../core/models';
   `,
 })
 export class SightingsListComponent {
-  readonly report = input.required<Report>();
+  readonly report = input.required<Reporte>();
+  protected reportero(a: Avistamiento): string {
+    return nombreCompleto(a) || 'Anónimo';
+  }
 }

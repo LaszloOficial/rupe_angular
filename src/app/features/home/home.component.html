@@ -10,21 +10,29 @@
 
   <h2>Mascotas extraviadas</h2>
   <div class="grid">
-    @for (r of lost(); track r.id) {
+    @for (r of extraviados(); track r.id) {
+      @let mascota = mascotaDe(r);
+      @let foto = mascota?.fotos?.[0];
       <article class="lost-card">
         <div class="lost-photo">
-          @if (photoOf(r); as photo) {
-            <img [src]="photo" [alt]="r.pet" />
+          @if (foto) {
+            <img [src]="foto.src" [alt]="mascota?.nombre" />
           } @else {
             <span aria-hidden="true">🐕</span>
           }
         </div>
         <div class="lost-body">
-          <h3>{{ r.pet }}</h3>
-          <p class="muted small">Última ubicación: {{ r.place }}</p>
+          <h3>{{ mascota?.nombre }}</h3>
+          <p class="muted small">
+            Visto por última vez: {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+          <p class="muted small">Lugar: <app-map-link [punto]="r.lugarVistoUltimaVez" /></p>
           <span class="badge">Extraviado</span>
-          <p class="muted tiny">Folio: {{ r.id }}</p>
-          <strong class="sightings-title">Avistamientos ({{ r.sightings.length }})</strong>
+          @if (r.recompensa !== null) {
+            <p class="reward">Recompensa: ${{ r.recompensa | number }}</p>
+          }
+          <p class="muted tiny">Folio: {{ r.id | folio }}</p>
+          <strong class="sightings-title">Avistamientos ({{ r.avistamientos.length }})</strong>
           <div class="sightings"><app-sightings-list [report]="r" /></div>
         </div>
       </article>

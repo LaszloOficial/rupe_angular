@@ -1,29 +1,27 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { Role } from '../models';
-
-// Cuentas de demostración: se sustituyen por el login real cuando exista backend.
-// El rol se deduce de la cuenta, por eso el login no pide elegirlo.
-const DEMO_ACCOUNTS: { role: Role; username: string; password: string }[] = [
-  { role: 'Tutor', username: 'tutor', password: 'tutor' },
-  { role: 'Administrador', username: 'admin', password: 'admin' },
-];
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { DEMO_PASSWORDS } from '../mock-data';
+import { Usuario } from '../models';
+import { UsuarioService } from './usuario.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly role = signal<Role | null>(null);
-  readonly username = signal('');
-  readonly isLoggedIn = computed(() => this.role() !== null);
+  private readonly usuarios = inject(UsuarioService);
 
-  login(username: string, password: string): boolean {
-    const account = DEMO_ACCOUNTS.find((a) => a.username === username && a.password === password);
-    if (!account) return false;
-    this.role.set(account.role);
-    this.username.set(account.username);
+  readonly usuario = signal<Usuario | null>(null);
+  readonly role = computed(() => this.usuario()?.rol ?? null);
+  readonly userId = computed(() => this.usuario()?.id ?? null);
+  readonly username = computed(() => this.usuario()?.nombreUsuario ?? '');
+  readonly isLoggedIn = computed(() => this.usuario() !== null);
+
+  /** Login de demostración: el rol sale del usuario. Se reemplaza por la API cuando exista backend. */
+  login(nombreUsuario: string, password: string): boolean {
+    const usuario = this.usuarios.porNombreUsuario(nombreUsuario);
+    if (!usuario || DEMO_PASSWORDS[nombreUsuario] !== password) return false;
+    this.usuario.set(usuario);
     return true;
   }
 
   logout(): void {
-    this.role.set(null);
-    this.username.set('');
+    this.usuario.set(null);
   }
 }

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Role } from '../models';
+import { Rol } from '../models';
 import { AuthService } from '../services/auth.service';
 
 /** Páginas públicas (inicio, acceso): si ya hay sesión se envía al panel. */
@@ -10,7 +10,7 @@ export const guestOnlyGuard: CanActivateFn = (route) => {
 };
 
 /** Exige sesión iniciada con alguno de los roles indicados. */
-export function roleGuard(...roles: Role[]): CanActivateFn {
+export function roleGuard(...roles: Rol[]): CanActivateFn {
   return () => {
     const role = inject(AuthService).role();
     const router = inject(Router);

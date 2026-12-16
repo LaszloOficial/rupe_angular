@@ -1,58 +1,55 @@
-import { Component, inject } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { BreedService } from '../../core/services/breed.service';
+import { Foto, SEXOS, Sexo } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { MascotaService } from '../../core/services/mascota.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { PetService } from '../../core/services/pet.service';
-import { ImageFieldComponent } from '../../shared/image-field.component';
+import { RazaService } from '../../core/services/raza.service';
+import { todayIso } from '../../core/utils';
+import { noVacio } from '../../core/validators';
+import { ImagesFieldComponent } from '../../shared/images-field.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 
 @Component({
   selector: 'app-pet-form',
-  imports: [ReactiveFormsModule, ImageFieldComponent, PageHeadingComponent],
-  template: `
-    <app-page-heading
-      title="Registrar mascota"
-      subtitle="Ingresa los datos de tu mascota y agrega una fotografía si lo deseas."
-    />
-    <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
-      <label class="field">
-        <span>Nombre</span>
-        <input type="text" formControlName="name" placeholder="Nombre de la mascota" />
-      </label>
-      <label class="field">
-        <span>Raza</span>
-        <select formControlName="breed">
-          <option value="">Selecciona una raza</option>
-          @for (b of breeds.breeds(); track b.id) {
-            <option [value]="b.name">{{ b.name }}</option>
-          }
-        </select>
-      </label>
-      <label class="field">
-        <span>Color principal</span>
-        <input type="text" formControlName="color" placeholder="Color" />
-      </label>
-      <app-image-field label="Fotografía de la mascota" formControlName="photo" />
-      <button type="submit" class="btn btn-green">Guardar mascota</button>
-    </form>
-  `,
+  imports: [ReactiveFormsModule, ImagesFieldComponent, PageHeadingComponent],
+  templateUrl: './pet-form.component.html',
 })
 export class PetFormComponent {
-  private readonly pets = inject(PetService);
+  private readonly auth = inject(AuthService);
+  private readonly mascotas = inject(MascotaService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
-  protected readonly breeds = inject(BreedService);
+  private readonly fb = inject(NonNullableFormBuilder);
+  protected readonly razas = inject(RazaService).razas;
 
-  protected readonly form = inject(NonNullableFormBuilder).group({
-    name: '',
-    breed: '',
-    color: '',
-    photo: '',
+  protected readonly sexos = SEXOS;
+  protected readonly today = todayIso();
+  // Los límites de longitud son los de las columnas de la tabla `mascota`.
+  protected readonly form = this.fb.group({
+    nombre: ['', [Validators.required, noVacio, Validators.maxLength(30)]],
+    sexo: this.fb.control<Sexo | null>(null, Validators.required),
+    fechaNacimiento: ['', Validators.required],
+    razaId: this.fb.control<number | null>(null, Validators.required),
+    colorPrincipal: ['', [Validators.required, noVacio, Validators.maxLength(30)]],
+    colorSecundario: ['', Validators.maxLength(30)],
+    descripcion: ['', Validators.maxLength(500)],
+    fotos: this.fb.control<Foto[]>([]),
   });
 
+  private readonly status = toSignal(this.form.statusChanges, { initialValue: this.form.status });
+  protected readonly valid = computed(() => this.status() === 'VALID');
+
   protected async submit(): Promise<void> {
-    this.pets.add(this.form.getRawValue());
+    const usuarioId = this.auth.userId();
+    if (this.form.invalid || usuarioId === null) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    this.mascotas.agregar({ ...v, sexo: v.sexo!, razaId: v.razaId! }, usuarioId);
     await this.router.navigateByUrl('/panel/mascotas');
     this.notifications.success('Mascota registrada correctamente.');
   }

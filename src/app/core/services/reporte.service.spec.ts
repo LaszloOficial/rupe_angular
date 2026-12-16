@@ -1,0 +1,113 @@
+import { TestBed } from '@angular/core/testing';
+import { NuevoAvistamiento } from '../models';
+import { ReporteService } from './reporte.service';
+
+const lugar = { lat: 19.4, lng: -99.1 };
+const avistamiento = (over: Partial<NuevoAvistamiento> = {}): NuevoAvistamiento => ({
+  fecha: '2026-11-20T10:00',
+  lugar,
+  nombre: null,
+  apellidoPaterno: null,
+  apellidoMaterno: null,
+  telefono: null,
+  email: null,
+  direccion: null,
+  observaciones: null,
+  fotos: [],
+  ...over,
+});
+
+describe('ReporteService', () => {
+  let service: ReporteService;
+  beforeEach(() => (service = TestBed.inject(ReporteService)));
+
+  it('crea reportes con id consecutivo y registra la creación en el historial', () => {
+    const result = service.crear({
+      mascotaId: 1,
+      fechaVistoUltimaVez: '2026-11-20T10:00',
+      lugarVistoUltimaVez: lugar,
+      recompensa: 300,
+    });
+    expect(result.ok && result.value.id).toBe(4);
+    expect(service.historialDe(4)).toMatchObject([
+      { tipoEvento: 'Creación', estadoNuevo: 'Activo', recompensaNueva: 300 },
+    ]);
+  });
+
+  it('rechaza fecha futura o ausente, lugar inválido y mascota inexistente', () => {
+    const base = {
+      mascotaId: 1,
+      fechaVistoUltimaVez: '2026-11-20T10:00',
+      lugarVistoUltimaVez: lugar,
+      recompensa: null,
+    };
+    expect(service.crear({ ...base, fechaVistoUltimaVez: '2999-01-01T00:00' })).toMatchObject({
+      ok: false,
+    });
+    expect(service.crear({ ...base, fechaVistoUltimaVez: '' })).toMatchObject({ ok: false });
+    expect(service.crear({ ...base, lugarVistoUltimaVez: { lat: 200, lng: 0 } })).toMatchObject({
+      ok: false,
+    });
+    expect(service.crear({ ...base, mascotaId: 99 })).toMatchObject({ ok: false });
+    expect(service.reportes()).toHaveLength(3);
+  });
+
+  it('agrega avistamientos con el folio en cualquier formato y guarda vacíos como null', () => {
+    const result = service.agregarAvistamiento(
+      ' ru-1 ',
+      avistamiento({ nombre: '  ', observaciones: ' Con collar rojo ', telefono: '' }),
+    );
+    expect(result).toEqual({ ok: true, value: 1 });
+    const [a] = service.porId(1)!.avistamientos;
+    expect(a).toMatchObject({
+      id: 1,
+      reporteId: 1,
+      nombre: null,
+      telefono: null,
+      observaciones: 'Con collar rojo',
+    });
+    expect(service.totalAvistamientos()).toBe(1);
+  });
+
+  it('valida folio, estado del reporte, fecha y lugar del avistamiento', () => {
+    expect(service.agregarAvistamiento('', avistamiento())).toMatchObject({
+      ok: false,
+      error: 'Debes ingresar el folio del reporte.',
+    });
+    expect(service.agregarAvistamiento('RU-999', avistamiento())).toMatchObject({ ok: false });
+    expect(service.agregarAvistamiento('RU-003', avistamiento())).toMatchObject({
+      ok: false,
+      error: 'No se pueden registrar avistamientos en reportes que no estén activos.',
+    });
+    expect(service.agregarAvistamiento('RU-001', avistamiento({ fecha: '' }))).toMatchObject({
+      ok: false,
+    });
+    expect(
+      service.agregarAvistamiento('RU-001', avistamiento({ fecha: '2999-01-01T00:00' })),
+    ).toMatchObject({
+      ok: false,
+      error: 'La fecha del avistamiento no puede ser futura.',
+    });
+    expect(
+      service.agregarAvistamiento('RU-001', avistamiento({ lugar: { lat: NaN, lng: 0 } })),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('cancela solo reportes activos y lo registra en el historial', () => {
+    expect(service.cancelar(1)).toBe(true);
+    expect(service.porId(1)?.estado).toBe('Cancelado');
+    expect(service.historialDe(1).at(-1)).toMatchObject({
+      tipoEvento: 'Modificación',
+      estadoAnterior: 'Activo',
+      estadoNuevo: 'Cancelado',
+    });
+    expect(service.cancelar(3)).toBe(false);
+    expect(service.cancelar(1)).toBe(false);
+  });
+
+  it('cada usuario ve los reportes de sus mascotas', () => {
+    expect(service.deUsuario(2)).toHaveLength(3);
+    expect(service.deUsuario(3)).toHaveLength(0);
+    expect(service.deUsuario(1)).toHaveLength(0);
+  });
+});

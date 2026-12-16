@@ -15,32 +15,41 @@
         @if (isAdmin()) {
           <th>Usuario</th>
         }
-        <th>Última ubicación</th>
-        <th>Fecha</th>
+        <th>Visto por última vez</th>
         <th>Estado</th>
+        <th>Recompensa</th>
         <th>Avistamientos</th>
         <th>{{ isAdmin() ? 'Acciones' : 'Ficha / PDF' }}</th>
       </tr>
     </thead>
     <tbody>
-      @for (r of list(); track r.id) {
+      @for (r of lista(); track r.id) {
         <tr>
-          <td>{{ r.id }}</td>
-          <td>{{ r.pet }}</td>
+          <td>{{ r.id | folio }}</td>
+          <td>{{ mascotaDe(r)?.nombre }}</td>
           @if (isAdmin()) {
-            <td>{{ r.user }}</td>
+            <td>{{ duenoDe(r) }}</td>
           }
-          <td>{{ r.place }}</td>
-          <td>{{ r.date }}</td>
-          <td>{{ r.status }}</td>
+          <td>
+            {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}<br />
+            <app-map-link [punto]="r.lugarVistoUltimaVez" />
+          </td>
+          <td>{{ r.estado }}</td>
+          <td>
+            @if (r.recompensa !== null) {
+              ${{ r.recompensa | number }}
+            } @else {
+              —
+            }
+          </td>
           <td><app-sightings-list [report]="r" /></td>
           <td>
             @if (!isAdmin()) {
-              <button type="button" class="btn" (click)="selectedId.set(r.id)">
+              <button type="button" class="btn" (click)="seleccionadoId.set(r.id)">
                 Ver ficha y generar PDF
               </button>
-            } @else if (r.status === 'Activo') {
-              <button type="button" class="btn btn-red" (click)="cancel(r.id)">Cancelar</button>
+            } @else if (r.estado === 'Activo') {
+              <button type="button" class="btn btn-red" (click)="cancelar(r)">Cancelar</button>
             } @else {
               —
             }
@@ -55,6 +64,6 @@
   </table>
 </div>
 
-@if (selected(); as report) {
-  <app-report-dialog [report]="report" (closed)="selectedId.set(null)" />
+@if (seleccionado(); as reporte) {
+  <app-report-dialog [report]="reporte" (closed)="seleccionadoId.set(null)" />
 }

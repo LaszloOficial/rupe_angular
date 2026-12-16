@@ -1,6 +1,7 @@
 # RUPE · Angular
 
-Conversión del prototipo de Figma Sites (`RUPE_Figma.tsx`) a una aplicación Angular 22.3.3.
+Conversión del prototipo de Figma Sites (`RUPE_Figma.tsx`) a una aplicación Angular 22.3.3, con modelos y
+formularios alineados con el esquema de la base de datos (`DDL and DML.sql`).
 Por ahora **no hace llamadas a backend**: los datos son ficticios y viven en memoria
 (se reinician al recargar la página).
 
@@ -13,20 +14,34 @@ npm test           # pruebas con Vitest
 npm run build      # build de producción en dist/
 ```
 
-Credenciales de demostración: `tutor / tutor` y `admin / admin`.
+Cuentas de demostración: `tutor / tutor` (Tutor) y `admin / admin` (Administrador). El rol se deduce de la cuenta.
+
+## Modelo de datos
+
+`src/app/core/models.ts` refleja las tablas de la base de datos (columnas en camelCase):
+
+| Tabla               | Modelo             | Notas                                                                                                                       |
+| ------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `raza`              | `Raza`             | Catálogo con las 29 razas del script. Nombre ≤ 25 y descripción ≤ 100, ambos únicos (sin distinguir mayúsculas ni acentos). |
+| `usuario`           | `Usuario`          | Sin contraseña en el cliente. Roles: Tutor y Administrador.                                                                 |
+| `mascota`           | `Mascota`          | Sexo, nacimiento, color principal/secundario, descripción, raza y fotos.                                                    |
+| `reporte`           | `Reporte`          | Fecha y hora, lugar como punto (lat/lng) y recompensa opcional. El folio `RU-001` es el id con formato.                     |
+| `avistamiento`      | `Avistamiento`     | Lugar como punto; los datos de contacto son opcionales.                                                                     |
+| `foto`              | `Foto`             | Hasta 5 por mascota o avistamiento; JPEG, PNG, GIF o WebP de máx. 16 MB; sin imágenes repetidas.                            |
+| `reporte_historial` | `ReporteHistorial` | El servicio imita el trigger: registra la creación y los cambios de estado.                                                 |
 
 ## Estructura
 
 ```
 src/app/
 ├── core/
-│   ├── models.ts            Tipos (Pet, Report, Sighting, Breed…)
-│   ├── mock-data.ts         Datos ficticios del prototipo
-│   ├── menus.ts             Menú lateral por rol
+│   ├── models.ts            Tipos que reflejan las tablas
+│   ├── mock-data.ts         Datos ficticios (razas tomadas del script SQL)
+│   ├── utils.ts             Folios, fechas, puntos geográficos, lectura de imágenes
 │   ├── guards/              guestOnlyGuard, roleGuard
-│   └── services/            Auth, Pet, Report, Breed, Notification, ReportPrint
+│   └── services/            Auth, Usuario, Mascota, Raza, Reporte, Notification, ReportPrint
 ├── layout/                  Cabecera y estructura del panel (menú lateral)
-├── shared/                  Componentes reutilizables (modal, ficha, campo de imagen…)
+├── shared/                  Modal, ficha de búsqueda, campo de ubicación, campo de fotos, pop-ups…
 └── features/
     ├── home/                Inicio público (mascotas extraviadas)
     ├── login/               Acceso
@@ -46,6 +61,7 @@ src/app/
 ## Cuando llegue el backend
 
 Todo el estado y las reglas de negocio están en `core/services/`; los componentes solo los consumen
-mediante signals. Para conectar la API basta con reemplazar el contenido de esos servicios por
-llamadas a `HttpClient` (agregando `provideHttpClient()` en `app.config.ts`) y quitar `mock-data.ts`.
-El login demo de `AuthService` debe sustituirse por autenticación real.
+mediante signals. Para conectar la API, reemplaza el contenido de esos servicios por llamadas a
+`HttpClient` (agregando `provideHttpClient()` en `app.config.ts`) y elimina `mock-data.ts`.
+El login demo de `AuthService` debe sustituirse por autenticación real, y las fotos pasarán de URL `data:`
+a las URL que sirva la API.

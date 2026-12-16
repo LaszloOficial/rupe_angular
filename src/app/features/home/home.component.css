@@ -73,3 +73,9 @@ h3 {
 .sightings {
   margin-top: 8px;
 }
+.reward {
+  color: #f6c98a;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}

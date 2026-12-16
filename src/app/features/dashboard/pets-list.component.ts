@@ -1,53 +1,17 @@
-import { Component, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PetService } from '../../core/services/pet.service';
+import { Mascota } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { MascotaService } from '../../core/services/mascota.service';
+import { RazaService } from '../../core/services/raza.service';
+import { ReporteService } from '../../core/services/reporte.service';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 
 @Component({
   selector: 'app-pets-list',
-  imports: [RouterLink, PageHeadingComponent],
-  template: `
-    <app-page-heading
-      title="Mis mascotas"
-      subtitle="Consulta y administra tus mascotas registradas."
-    />
-    <a class="btn" routerLink="/panel/mascotas/nueva">＋ Registrar mascota</a>
-
-    <div class="table-wrap mt-18">
-      <table>
-        <thead>
-          <tr>
-            <th>Fotografía</th>
-            <th>Nombre</th>
-            <th>Raza</th>
-            <th>Color</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of pets.pets(); track p.id) {
-            <tr>
-              <td>
-                @if (p.photo) {
-                  <img class="thumb" [src]="p.photo" [alt]="p.name" />
-                } @else {
-                  Sin foto
-                }
-              </td>
-              <td>{{ p.name }}</td>
-              <td>{{ p.breed }}</td>
-              <td>{{ p.color }}</td>
-              <td>{{ p.status }}</td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="muted">Aún no has registrado mascotas.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  `,
+  imports: [RouterLink, DatePipe, PageHeadingComponent],
+  templateUrl: './pets-list.component.html',
   styles: `
     .thumb {
       width: 75px;
@@ -58,5 +22,23 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
   `,
 })
 export class PetsListComponent {
-  protected readonly pets = inject(PetService);
+  private readonly auth = inject(AuthService);
+  private readonly mascotas = inject(MascotaService);
+  private readonly razas = inject(RazaService);
+  private readonly reportes = inject(ReporteService);
+
+  protected readonly misMascotas = computed(() =>
+    this.mascotas.deUsuario(this.auth.userId() ?? -1),
+  );
+
+  protected razaDe(m: Mascota): string {
+    return this.razas.byId(m.razaId)?.nombre ?? '—';
+  }
+  protected colores(m: Mascota): string {
+    return [m.colorPrincipal, m.colorSecundario].filter(Boolean).join(' y ');
+  }
+  /** Una mascota está extraviada mientras tenga un reporte activo. */
+  protected estadoDe(m: Mascota): string {
+    return this.reportes.activos().some((r) => r.mascotaId === m.id) ? 'Extraviado' : 'En casa';
+  }
 }

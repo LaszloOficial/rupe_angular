@@ -1,26 +1,46 @@
-<app-modal [label]="'Ficha de búsqueda ' + report().id" [maxWidth]="720" (closed)="closed.emit()">
+<app-modal
+  [label]="'Ficha de búsqueda ' + (report().id | folio)"
+  [maxWidth]="720"
+  (closed)="closed.emit()"
+>
   <div class="head">
-    <h2>Ficha de búsqueda · {{ report().id }}</h2>
+    <h2>Ficha de búsqueda · {{ report().id | folio }}</h2>
     <button type="button" class="btn btn-outline" aria-label="Cerrar" (click)="closed.emit()">
       ✕
     </button>
   </div>
 
   <div class="summary">
-    <div>
-      @if (pet()?.photo) {
-        <img class="photo" [src]="pet()?.photo" [alt]="report().pet" />
+    <div class="photos">
+      @if (fotos()[0]; as principal) {
+        <img class="photo" [src]="principal.src" [alt]="mascota()?.nombre" />
       } @else {
         <div class="photo photo-empty">🐕</div>
       }
+      @if (fotos().length > 1) {
+        <div class="thumbs">
+          @for (foto of fotos().slice(1); track foto.id) {
+            <img [src]="foto.src" alt="Fotografía adicional" />
+          }
+        </div>
+      }
     </div>
     <div class="data">
-      <h3>{{ report().pet }}</h3>
-      <p><b>Raza:</b> {{ pet()?.breed || 'No especificada' }}</p>
-      <p><b>Color:</b> {{ pet()?.color || 'No especificado' }}</p>
-      <p><b>Fecha de extravío:</b> {{ report().date }}</p>
-      <p><b>Última ubicación conocida:</b> {{ report().place }}</p>
-      <p><b>Estado:</b> {{ report().status }}</p>
+      <h3>{{ mascota()?.nombre }}</h3>
+      <p><b>Raza:</b> {{ ficha().razaNombre }}</p>
+      <p><b>Sexo:</b> {{ mascota()?.sexo }}</p>
+      <p><b>Color:</b> {{ colores() }}</p>
+      @if (mascota()?.descripcion) {
+        <p><b>Señas particulares:</b> {{ mascota()?.descripcion }}</p>
+      }
+      <p>
+        <b>Visto por última vez:</b> {{ report().fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      <p><b>Lugar:</b> <app-map-link [punto]="report().lugarVistoUltimaVez" /></p>
+      @if (report().recompensa !== null) {
+        <p><b>Recompensa:</b> ${{ report().recompensa | number }}</p>
+      }
+      <p><b>Estado:</b> {{ report().estado }}</p>
     </div>
     @if (qr()) {
       <div class="qr">
@@ -31,17 +51,17 @@
   </div>
 
   <h3>Avistamientos</h3>
-  @for (s of report().sightings; track s.id) {
-    <div class="sighting">
-      <b>{{ s.date }} · {{ s.place }}</b>
-      <div>{{ s.notes || 'Sin observaciones' }}</div>
-      @if (s.photo) {
-        <img [src]="s.photo" alt="Avistamiento" />
-      }
-    </div>
-  } @empty {
-    <p class="muted">No hay avistamientos registrados.</p>
-  }
+  <app-sightings-list [report]="report()" />
+
+  <h3>Historial del reporte</h3>
+  <ul class="historial">
+    @for (h of historial(); track h.id) {
+      <li>
+        <span class="muted">{{ h.fechaEvento | date: 'dd/MM/yyyy HH:mm' }}</span> ·
+        {{ describir(h) }}
+      </li>
+    }
+  </ul>
 
   <p class="muted tiny">La ficha y el código QR no incluyen datos personales del tutor.</p>
   <div class="actions">
