@@ -220,4 +220,24 @@ describe('Flujos principales', () => {
     ]);
     vi.restoreAllMocks();
   });
+
+  it('reportes: cada fila muestra un minimapa del último lugar visto (con texto si no hay mapa)', async () => {
+    login('tutor');
+    await open('/panel/reportes');
+    expect(el.querySelectorAll('app-mini-map')).toHaveLength(3);
+    // En el entorno de pruebas no hay canvas ni red: el minimapa cae a las coordenadas.
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(el.querySelector('app-mini-map .note')?.textContent).toContain('19.34670, -99.16180');
+    expect(el.querySelector<HTMLAnchorElement>('app-mini-map a')?.href).toContain(
+      'openstreetmap.org',
+    );
+  });
+
+  it('formularios: el campo de ubicación incluye un mapa y conserva las coordenadas manuales', async () => {
+    login('tutor');
+    await open('/panel/reportes/nuevo');
+    expect(el.querySelector('app-location-field .map')).not.toBeNull();
+    expect(el.querySelectorAll('app-location-field input')).toHaveLength(2);
+  });
 });

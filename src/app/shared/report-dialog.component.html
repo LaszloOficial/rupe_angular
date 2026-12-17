@@ -37,6 +37,7 @@
         <b>Visto por última vez:</b> {{ report().fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
       </p>
       <p><b>Lugar:</b> <app-map-link [punto]="report().lugarVistoUltimaVez" /></p>
+      <app-mini-map [punto]="report().lugarVistoUltimaVez" [width]="300" [height]="170" />
       @if (report().recompensa !== null) {
         <p><b>Recompensa:</b> ${{ report().recompensa | number }}</p>
       }

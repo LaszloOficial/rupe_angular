@@ -32,7 +32,7 @@
           }
           <td>
             {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}<br />
-            <app-map-link [punto]="r.lugarVistoUltimaVez" />
+            <app-mini-map [punto]="r.lugarVistoUltimaVez" />
           </td>
           <td>{{ r.estado }}</td>
           <td>

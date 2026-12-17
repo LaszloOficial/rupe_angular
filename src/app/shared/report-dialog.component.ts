@@ -8,6 +8,7 @@ import { Ficha, ReportPrintService } from '../core/services/report-print.service
 import { ReporteService } from '../core/services/reporte.service';
 import { FolioPipe } from './folio.pipe';
 import { MapLinkComponent } from './map-link.component';
+import { MiniMapComponent } from './mini-map.component';
 import { ModalComponent } from './modal.component';
 import { SightingsListComponent } from './sightings-list.component';
 
@@ -21,6 +22,7 @@ const monto = (v: number | null) => (v === null ? 'sin recompensa' : `$${v}`);
     DecimalPipe,
     FolioPipe,
     MapLinkComponent,
+    MiniMapComponent,
     ModalComponent,
     SightingsListComponent,
   ],

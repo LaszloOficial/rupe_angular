@@ -9,7 +9,7 @@ import { ReporteService } from '../../core/services/reporte.service';
 import { UsuarioService } from '../../core/services/usuario.service';
 import { formatFolio } from '../../core/utils';
 import { FolioPipe } from '../../shared/folio.pipe';
-import { MapLinkComponent } from '../../shared/map-link.component';
+import { MiniMapComponent } from '../../shared/mini-map.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
 import { ReportDialogComponent } from '../../shared/report-dialog.component';
 import { SightingsListComponent } from '../../shared/sightings-list.component';
@@ -21,7 +21,7 @@ import { SightingsListComponent } from '../../shared/sightings-list.component';
     DatePipe,
     DecimalPipe,
     FolioPipe,
-    MapLinkComponent,
+    MiniMapComponent,
     PageHeadingComponent,
     ReportDialogComponent,
     SightingsListComponent,

@@ -37,17 +37,29 @@ src/app/
 ├── core/
 │   ├── models.ts            Tipos que reflejan las tablas
 │   ├── mock-data.ts         Datos ficticios (razas tomadas del script SQL)
+│   ├── map.ts               Teselas de OpenStreetMap y proyección de coordenadas
 │   ├── utils.ts             Folios, fechas, puntos geográficos, lectura de imágenes
 │   ├── guards/              guestOnlyGuard, roleGuard
-│   └── services/            Auth, Usuario, Mascota, Raza, Reporte, Notification, ReportPrint
+│   └── services/            Auth, Usuario, Mascota, Raza, Reporte, Notification, StaticMap, ReportPrint
 ├── layout/                  Cabecera y estructura del panel (menú lateral)
-├── shared/                  Modal, ficha de búsqueda, campo de ubicación, campo de fotos, pop-ups…
+├── shared/                  Modal, ficha de búsqueda, selector de ubicación en mapa, minimapa, campo de fotos, pop-ups…
 └── features/
     ├── home/                Inicio público (mascotas extraviadas)
     ├── login/               Acceso
     ├── sighting/            Registrar avistamiento (público y dentro del panel)
     └── dashboard/           Panel, mascotas, reportes, usuarios, razas, estadísticas
 ```
+
+## Mapas
+
+- **Selector de ubicación** (`shared/location-field`): al crear un reporte o un avistamiento se elige el punto haciendo clic en el
+  mapa (Leaflet). El marcador se puede arrastrar, y también se pueden escribir las coordenadas o usar la ubicación del dispositivo.
+- **Minimapas** (`shared/mini-map`): la columna «Visto por última vez» y la ficha muestran un mapa pequeño. Se generan como imagen
+  componiendo teselas en un canvas (`StaticMapService`) y solo se cargan cuando la fila está a la vista.
+- **PDF**: incluye el minimapa, la foto principal grande, todas las demás fotografías y las de los avistamientos.
+- Las teselas vienen de `tile.openstreetmap.org`, por lo que **los mapas necesitan conexión a internet** (si no hay, se muestran las
+  coordenadas). La política de uso de OpenStreetMap limita el tráfico intensivo: para producción conviene un proveedor de teselas
+  propio o de pago (basta cambiar `TILE_URL` en `core/map.ts`).
 
 ## Rutas
 
