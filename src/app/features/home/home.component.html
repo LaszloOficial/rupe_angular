@@ -26,7 +26,7 @@
           <p class="muted small">
             Visto por última vez: {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
           </p>
-          <p class="muted small">Lugar: <app-map-link [punto]="r.lugarVistoUltimaVez" /></p>
+          <div class="map"><app-mini-map [reporte]="r" [width]="280" [height]="150" /></div>
           <span class="badge">Extraviado</span>
           @if (r.recompensa !== null) {
             <p class="reward">Recompensa: ${{ r.recompensa | number }}</p>

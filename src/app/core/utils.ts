@@ -60,9 +60,6 @@ export function esPuntoValido(p: Punto | null): p is Punto {
     Math.abs(p.lng) <= 180
   );
 }
-export const formatPunto = (p: Punto): string => `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
-export const mapUrl = (p: Punto): string =>
-  `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`;
 
 // Tipos que acepta la columna `foto.mime_type`; el tamaño máximo es el de un MEDIUMBLOB.
 export const IMAGE_TYPES: MimeType[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];

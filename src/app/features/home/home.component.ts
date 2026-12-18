@@ -4,12 +4,12 @@ import { Reporte } from '../../core/models';
 import { MascotaService } from '../../core/services/mascota.service';
 import { ReporteService } from '../../core/services/reporte.service';
 import { FolioPipe } from '../../shared/folio.pipe';
-import { MapLinkComponent } from '../../shared/map-link.component';
+import { MiniMapComponent } from '../../shared/mini-map.component';
 import { SightingsListComponent } from '../../shared/sightings-list.component';
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, DecimalPipe, FolioPipe, MapLinkComponent, SightingsListComponent],
+  imports: [DatePipe, DecimalPipe, FolioPipe, MiniMapComponent, SightingsListComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
 })

@@ -10,6 +10,8 @@ import { ReporteService } from './core/services/reporte.service';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
+const COORDENADA = /-?\d{1,3}\.\d{3,}/;
+
 function type(el: Field, value: string) {
   el.value = value;
   el.dispatchEvent(new Event('input'));
@@ -17,6 +19,13 @@ function type(el: Field, value: string) {
 function choose(select: HTMLSelectElement, index: number) {
   select.selectedIndex = index;
   select.dispatchEvent(new Event('change'));
+}
+/** Todo lo que una persona puede ver o escuchar: texto, placeholders, etiquetas, alt y title. */
+function visibleText(el: HTMLElement): string {
+  const attrs = Array.from(el.querySelectorAll('[aria-label],[alt],[title],[placeholder]')).flatMap(
+    (n) => ['aria-label', 'alt', 'title', 'placeholder'].map((a) => n.getAttribute(a) ?? ''),
+  );
+  return [el.textContent ?? '', ...attrs].join(' ');
 }
 
 describe('Flujos principales', () => {
@@ -30,18 +39,30 @@ describe('Flujos principales', () => {
     await harness.navigateByUrl(url);
     el = harness.routeNativeElement as HTMLElement;
   }
+  /** Elige una ubicación haciendo clic en el mapa (en jsdom, el clic cae en el centro del mapa). */
+  async function pickOnMap() {
+    await vi.waitFor(() => expect(el.querySelector('.leaflet-container')).not.toBeNull());
+    el.querySelector('.leaflet-container')!.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 0 }),
+    );
+    harness.detectChanges();
+  }
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     harness = await RouterTestingHarness.create();
   });
 
-  it('inicio: lista solo los reportes activos, con recompensa y folio', async () => {
+  it('inicio: lista solo los reportes activos, con recompensa, folio y mapa, sin coordenadas', async () => {
     await open('/');
     expect(el.querySelectorAll('.lost-card')).toHaveLength(2);
+    expect(el.querySelectorAll('.lost-card app-mini-map')).toHaveLength(2);
     expect(el.textContent).toContain('RU-001');
     expect(el.textContent).toContain('Recompensa: $500');
     expect(el.textContent).not.toContain('RU-003');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(visibleText(el)).not.toMatch(COORDENADA);
   });
 
   it('login: credenciales incorrectas muestran error; correctas llevan al panel', async () => {
@@ -70,11 +91,12 @@ describe('Flujos principales', () => {
     expect(TestBed.inject(AuthService).role()).toBe('Administrador');
   });
 
-  it('avistamiento público: exige folio activo y lugar, y agrega el avistamiento', async () => {
+  it('avistamiento público: se elige el lugar en el mapa y se agrega al reporte', async () => {
     await open('/avistamiento');
     const submit = field<HTMLButtonElement>('button[type=submit]');
     const folio = field<HTMLInputElement>('input[type=text]');
     expect(submit.disabled).toBe(true);
+    expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
 
     type(folio, 'RU-003'); // resuelto
     harness.detectChanges();
@@ -83,26 +105,22 @@ describe('Flujos principales', () => {
 
     type(folio, 'ru-001');
     harness.detectChanges();
-    expect(submit.disabled).toBe(true); // falta el lugar
+    expect(submit.disabled).toBe(true); // falta elegir el lugar en el mapa
 
-    const [lat, lng] = Array.from(
-      el.querySelectorAll<HTMLInputElement>('app-location-field input'),
-    );
-    type(lat, '19.4326');
-    type(lng, '-99,1332'); // acepta coma decimal
+    await pickOnMap();
     type(field('textarea'), 'Vi al perro cerca del parque');
     harness.detectChanges();
     expect(submit.disabled).toBe(false);
+    expect(el.querySelector('.rupe-dot-azul')).not.toBeNull(); // el avistamiento se marca en azul
 
     field('form').dispatchEvent(new Event('submit'));
     harness.detectChanges();
     expect(toasts()).toMatchObject([{ kind: 'success', text: expect.stringContaining('RU-001') }]);
     const [guardado] = TestBed.inject(ReporteService).porId(1)!.avistamientos;
-    expect(guardado).toMatchObject({
-      lugar: { lat: 19.4326, lng: -99.1332 },
-      observaciones: 'Vi al perro cerca del parque',
-      nombre: null,
-    });
+    expect(guardado.observaciones).toBe('Vi al perro cerca del parque');
+    expect(guardado.nombre).toBeNull();
+    expect(guardado.lugar.lat).toBeCloseTo(19.4326, 3);
+    expect(guardado.lugar.lng).toBeCloseTo(-99.1332, 3);
   });
 
   it('las rutas del panel exigen sesión y respetan el rol', async () => {
@@ -146,28 +164,37 @@ describe('Flujos principales', () => {
     ]);
   });
 
-  it('reportes: el tutor crea un reporte con fecha, lugar y recompensa', async () => {
+  it('reportes: el tutor crea un reporte eligiendo el último lugar visto en el mapa (punto rojo)', async () => {
     login('tutor');
     await open('/panel/reportes/nuevo');
+    expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
     choose(field('[formcontrolname=mascotaId]'), 1); // Max
     type(field('[formcontrolname=fechaVistoUltimaVez]'), '2026-11-20T10:00');
-    const [lat, lng] = Array.from(
-      el.querySelectorAll<HTMLInputElement>('app-location-field input'),
-    );
-    type(lat, '19.35');
-    type(lng, '-99.16');
     type(field('[formcontrolname=recompensa]'), '250');
     harness.detectChanges();
+    expect(field<HTMLButtonElement>('button[type=submit]').disabled).toBe(true); // falta el lugar
+
+    await pickOnMap();
+    expect(el.querySelector('.rupe-dot-rojo')).not.toBeNull();
+    expect(field<HTMLButtonElement>('button[type=submit]').disabled).toBe(false);
 
     field('form').dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/panel/reportes');
-    expect(TestBed.inject(ReporteService).porId(4)).toMatchObject({
-      mascotaId: 1,
-      estado: 'Activo',
-      recompensa: 250,
-      lugarVistoUltimaVez: { lat: 19.35, lng: -99.16 },
-    });
+    const creado = TestBed.inject(ReporteService).porId(4)!;
+    expect(creado).toMatchObject({ mascotaId: 1, estado: 'Activo', recompensa: 250 });
+    expect(creado.lugarVistoUltimaVez.lat).toBeCloseTo(19.4326, 3);
+  });
+
+  it('reportes: cada fila muestra un minimapa y no se ve ninguna coordenada', async () => {
+    login('tutor');
+    await open('/panel/reportes');
+    expect(el.querySelectorAll('app-mini-map')).toHaveLength(3);
+    // En el entorno de pruebas no hay canvas ni red: el minimapa muestra un aviso, no coordenadas.
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(el.querySelector('app-mini-map .note')?.textContent).toContain('Mapa no disponible');
+    expect(visibleText(el)).not.toMatch(COORDENADA);
   });
 
   it('razas: un nombre duplicado muestra un pop-up de error y mantiene abierto el modal', async () => {
@@ -201,7 +228,7 @@ describe('Flujos principales', () => {
     vi.restoreAllMocks();
   });
 
-  it('ficha: muestra historial y, si se bloquea la ventana de impresión, un pop-up de error', async () => {
+  it('ficha: muestra mapa con leyenda, historial y sin coordenadas; si se bloquea la impresión, un pop-up de error', async () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     login('tutor');
     await open('/panel/reportes');
@@ -212,6 +239,9 @@ describe('Flujos principales', () => {
     button('Ver ficha').click();
     harness.detectChanges();
     expect(el.querySelector('.historial')?.textContent).toContain('Reporte creado');
+    expect(el.querySelector('.legend')?.textContent).toContain('Último lugar visto');
+    expect(el.querySelector('.legend')?.textContent).toContain('Avistamientos');
+    expect(visibleText(el)).not.toMatch(COORDENADA);
 
     button('Imprimir').click();
     harness.detectChanges();
@@ -219,25 +249,5 @@ describe('Flujos principales', () => {
       { kind: 'error', text: expect.stringContaining('ventanas emergentes') },
     ]);
     vi.restoreAllMocks();
-  });
-
-  it('reportes: cada fila muestra un minimapa del último lugar visto (con texto si no hay mapa)', async () => {
-    login('tutor');
-    await open('/panel/reportes');
-    expect(el.querySelectorAll('app-mini-map')).toHaveLength(3);
-    // En el entorno de pruebas no hay canvas ni red: el minimapa cae a las coordenadas.
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(el.querySelector('app-mini-map .note')?.textContent).toContain('19.34670, -99.16180');
-    expect(el.querySelector<HTMLAnchorElement>('app-mini-map a')?.href).toContain(
-      'openstreetmap.org',
-    );
-  });
-
-  it('formularios: el campo de ubicación incluye un mapa y conserva las coordenadas manuales', async () => {
-    login('tutor');
-    await open('/panel/reportes/nuevo');
-    expect(el.querySelector('app-location-field .map')).not.toBeNull();
-    expect(el.querySelectorAll('app-location-field input')).toHaveLength(2);
   });
 });

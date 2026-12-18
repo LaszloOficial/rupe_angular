@@ -19,7 +19,11 @@
     <span>Fecha y hora en que se vio por última vez *</span>
     <input type="datetime-local" formControlName="fechaVistoUltimaVez" [max]="now" />
   </label>
-  <app-location-field label="Lugar donde se vio por última vez *" formControlName="lugar" />
+  <app-location-field
+    color="rojo"
+    label="Lugar donde se vio por última vez *"
+    formControlName="lugar"
+  />
   <label class="field">
     <span>Recompensa (opcional)</span>
     <input type="number" min="0" step="1" formControlName="recompensa" placeholder="Monto" />

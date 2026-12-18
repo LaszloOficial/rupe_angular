@@ -52,13 +52,18 @@ src/app/
 
 ## Mapas
 
-- **Selector de ubicación** (`shared/location-field`): al crear un reporte o un avistamiento se elige el punto haciendo clic en el
-  mapa (Leaflet). El marcador se puede arrastrar, y también se pueden escribir las coordenadas o usar la ubicación del dispositivo.
-- **Minimapas** (`shared/mini-map`): la columna «Visto por última vez» y la ficha muestran un mapa pequeño. Se generan como imagen
-  componiendo teselas en un canvas (`StaticMapService`) y solo se cargan cuando la fila está a la vista.
-- **PDF**: incluye el minimapa, la foto principal grande, todas las demás fotografías y las de los avistamientos.
-- Las teselas vienen de `tile.openstreetmap.org`, por lo que **los mapas necesitan conexión a internet** (si no hay, se muestran las
-  coordenadas). La política de uso de OpenStreetMap limita el tráfico intensivo: para producción conviene un proveedor de teselas
+La app **nunca muestra latitud ni longitud** (ni en pantalla, ni en la ficha, ni en el PDF, ni en el código QR): la ubicación se ve solo
+como un punto en el mapa. Código de colores: **punto rojo = último lugar visto**, **puntos azules = avistamientos**.
+
+- **Selector de ubicación** (`shared/location-field`): al crear un reporte (punto rojo) o un avistamiento (punto azul) se elige el
+  lugar haciendo clic en el mapa (Leaflet). El punto se puede arrastrar. También se puede usar la ubicación del dispositivo o marcar el
+  centro del mapa (alternativa para quien navega con teclado).
+- **Minimapas** (`shared/mini-map`): la columna «Visto por última vez», las tarjetas del inicio y la ficha muestran el punto rojo y los
+  puntos azules; el zoom se ajusta para que todos queden a la vista. Se generan como imagen componiendo teselas en un canvas
+  (`StaticMapService`) y solo se cargan cuando están a la vista.
+- **PDF**: incluye el mapa con sus puntos y leyenda, la foto principal grande, todas las demás fotografías y las de los avistamientos.
+- Las teselas vienen de `tile.openstreetmap.org`, por lo que **los mapas necesitan conexión a internet** (sin ella, el minimapa muestra
+  «Mapa no disponible»). La política de uso de OpenStreetMap limita el tráfico intensivo: para producción conviene un proveedor de teselas
   propio o de pago (basta cambiar `TILE_URL` en `core/map.ts`).
 
 ## Rutas

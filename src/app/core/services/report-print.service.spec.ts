@@ -34,7 +34,7 @@ const reporte: Reporte = {
     {
       id: 1,
       fecha: '2026-11-16T08:00',
-      lugar: { lat: 19.35, lng: -99.16 },
+      lugar: { lat: 19.3512, lng: -99.1577 },
       nombre: null,
       apellidoPaterno: null,
       apellidoMaterno: null,
@@ -65,7 +65,7 @@ describe('ReportPrintService', () => {
   let render: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    render = vi.fn().mockResolvedValue('data:image/png;base64,MAPA');
+    render = vi.fn().mockResolvedValue({ url: 'data:image/png;base64,MAPA', dots: [] });
     TestBed.configureTestingModule({
       providers: [{ provide: StaticMapService, useValue: { render } }],
     });
@@ -95,24 +95,40 @@ describe('ReportPrintService', () => {
     expect(html.match(/FOTO1"/g)).toHaveLength(1); // la principal no se repite en la galería
   });
 
-  it('incluye el minimapa, las coordenadas y los datos del reporte', async () => {
+  it('incluye el mapa con punto rojo (último lugar) y azul (avistamientos), con leyenda', async () => {
     const html = await generarHtml();
-    expect(render).toHaveBeenCalledWith(
-      reporte.lugarVistoUltimaVez,
-      expect.objectContaining({ zoom: 15 }),
-    );
+    const [marcadores, opciones] = render.mock.calls[0];
+    expect(marcadores.map((m: { tipo: string }) => m.tipo)).toEqual(['avistamiento', 'ultimo']);
+    expect(opciones).toMatchObject({ width: 380, maxZoom: 15 });
     expect(html).toContain('class="map" src="data:image/png;base64,MAPA"');
-    expect(html).toContain('19.34670, -99.16180');
-    expect(html).toContain('RU-001');
-    expect(html).toContain('Dorado y Blanco');
-    expect(html).toContain('$500');
+    expect(html).toContain('Último lugar visto');
+    expect(html).toContain('background:#e5252a');
+    expect(html).toContain('background:#2f7df6');
+  });
+
+  it('no muestra latitud ni longitud en ninguna parte', async () => {
+    const html = await generarHtml();
+    expect(html).not.toContain('Coordenadas');
+    expect(html).not.toMatch(/19\.3[45]/);
+    expect(html).not.toMatch(/99\.1[56]/);
+  });
+
+  it('el contenido del QR tampoco lleva coordenadas', () => {
+    const payload = (service as unknown as { payload(f: Ficha, a: boolean): string }).payload(
+      ficha,
+      true,
+    );
+    const datos = JSON.parse(payload);
+    expect(datos).not.toHaveProperty('lugar');
+    expect(payload).not.toMatch(/19\.3|99\.1/);
+    expect(datos).toMatchObject({ folio: 'RU-001', mascota: 'Max', recompensa: 500 });
   });
 
   it('si el mapa no se puede generar, imprime igual sin él', async () => {
     render.mockRejectedValue(new Error('sin red'));
     const html = await generarHtml();
     expect(html).not.toContain('class="map"');
-    expect(html).toContain('Coordenadas');
+    expect(html).toContain('Visto por última vez');
   });
 
   it('devuelve false si el navegador bloquea la ventana emergente', () => {

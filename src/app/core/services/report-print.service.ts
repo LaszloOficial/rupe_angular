@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { toDataURL } from 'qrcode';
+import { COLOR_AVISTAMIENTO, COLOR_ULTIMO, marcadoresDe } from '../map';
 import { Mascota, Reporte } from '../models';
-import { formatFecha, formatFolio, formatPunto } from '../utils';
+import { formatFecha, formatFolio } from '../utils';
 import { StaticMapService } from './static-map.service';
 
 /** Datos que componen la ficha de búsqueda de un reporte. */
@@ -11,7 +12,7 @@ export interface Ficha {
   razaNombre: string;
 }
 
-/** Ficha de búsqueda: código QR y minimapa (generados en el navegador) y versión imprimible / PDF. */
+/** Ficha de búsqueda: código QR y mapa (generados en el navegador) y versión imprimible / PDF. */
 @Injectable({ providedIn: 'root' })
 export class ReportPrintService {
   private readonly maps = inject(StaticMapService);
@@ -33,7 +34,8 @@ export class ReportPrintService {
     Promise.all([
       this.qrDataUrl(ficha).catch(() => ''),
       this.maps
-        .render(ficha.reporte.lugarVistoUltimaVez, { width: 380, height: 230, zoom: 15 })
+        .render(marcadoresDe(ficha.reporte), { width: 380, height: 230, maxZoom: 15 })
+        .then((r) => r.url)
         .catch(() => ''),
     ]).then(async ([qr, mapa]) => {
       if (win.closed) return;
@@ -64,6 +66,7 @@ export class ReportPrintService {
     return [m?.colorPrincipal, m?.colorSecundario].filter(Boolean).join(' y ') || 'No especificado';
   }
 
+  /** Contenido del QR. No incluye coordenadas: la ubicación se ve en el mapa de la ficha. */
   private payload(
     { reporte: r, mascota: m, razaNombre }: Ficha,
     withAvistamientos: boolean,
@@ -75,14 +78,12 @@ export class ReportPrintService {
       sexo: m?.sexo,
       color: this.colores(m),
       vistoUltimaVez: r.fechaVistoUltimaVez,
-      lugar: r.lugarVistoUltimaVez,
       recompensa: r.recompensa,
       estado: r.estado,
       ...(withAvistamientos
         ? {
             avistamientos: r.avistamientos.map((a) => ({
               fecha: a.fecha,
-              lugar: a.lugar,
               observaciones: a.observaciones,
             })),
           }
@@ -97,6 +98,7 @@ export class ReportPrintService {
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
       );
+    const dot = (color: string) => `<span class="dot" style="background:${color}"></span>`;
 
     // La primera foto es la principal (más grande); el resto va en una galería: se incluyen todas.
     const [principal, ...otras] = m?.fotos ?? [];
@@ -111,8 +113,9 @@ export class ReportPrintService {
     const qrBlock = qr
       ? `<div class="qr"><img src="${qr}" width="150" height="150" alt="Código QR"/><p>Código QR del reporte</p></div>`
       : '';
+    const leyenda = `<p class="legend">${dot(COLOR_ULTIMO)}Último lugar visto ${dot(COLOR_AVISTAMIENTO)}Avistamientos</p>`;
     const mapaBlock = mapa
-      ? `<img class="map" src="${mapa}" width="380" height="230" alt="Mapa del lugar"/>`
+      ? `<div class="mapbox"><img class="map" src="${mapa}" width="380" height="230" alt="Mapa del último lugar visto y de los avistamientos"/>${leyenda}</div>`
       : '';
     const recompensa =
       r.recompensa !== null
@@ -123,7 +126,7 @@ export class ReportPrintService {
       ? r.avistamientos
           .map(
             (a) =>
-              `<div class="sighting"><b>${esc(formatFecha(a.fecha))} · ${esc(formatPunto(a.lugar))}</b><br>${esc(
+              `<div class="sighting"><b>${dot(COLOR_AVISTAMIENTO).replace('class="dot"', 'class="dot first"')}${esc(formatFecha(a.fecha))}</b><br>${esc(
                 a.observaciones ?? 'Sin observaciones',
               )}${a.fotos.length ? `<div>${a.fotos.map((f) => `<img src="${esc(f.src)}" alt="Fotografía del avistamiento"/>`).join('')}</div>` : ''}</div>`,
           )
@@ -141,7 +144,10 @@ h1{color:#173b63;margin:0 0 6px}h2{color:#173b63;margin:0 0 8px}h3{color:#173b63
 .main-photo.empty{background:#eaf3fa;display:grid;place-items:center;font-size:64px}
 .data{flex:1}.data p{margin:7px 0}
 .qr{text-align:center;flex:none}.qr p{margin:4px 0;font-size:11px}
-.map{border:1px solid #c9d4df;border-radius:10px;flex:none}
+.map{border:1px solid #c9d4df;border-radius:10px;display:block}
+.mapbox{flex:none}.legend{margin:6px 0 0;font-size:11px;color:#4a5b6e}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 5px 0 12px;vertical-align:middle;border:1.5px solid #fff;box-shadow:0 0 0 1px #9aa8b6}
+.legend .dot:first-child,.dot.first{margin-left:0}
 .gallery{display:flex;flex-wrap:wrap;gap:8px}
 .gallery img{width:150px;height:120px;object-fit:cover;border-radius:8px}
 .sighting{margin:8px 0;padding:8px 10px;border:1px solid #e1e8ef;border-radius:8px;break-inside:avoid}
@@ -153,7 +159,7 @@ section,.top,.where{break-inside:avoid}
 <div class="top">${fotoPrincipal}<div class="data"><h2>${esc(m?.nombre ?? '')}</h2>
 <p><b>Raza:</b> ${esc(razaNombre)}</p><p><b>Sexo:</b> ${esc(m?.sexo ?? '')}</p><p><b>Color:</b> ${esc(this.colores(m))}</p>${senas}${recompensa}</div>${qrBlock}</div>
 <section class="where">${mapaBlock}<div class="data"><h3 style="margin-top:0">Visto por última vez</h3>
-<p><b>Fecha y hora:</b> ${esc(formatFecha(r.fechaVistoUltimaVez))}</p><p><b>Coordenadas:</b> ${esc(formatPunto(r.lugarVistoUltimaVez))}</p></div></section>
+<p><b>Fecha y hora:</b> ${esc(formatFecha(r.fechaVistoUltimaVez))}</p></div></section>
 ${galeria}
 <h3>Avistamientos registrados</h3>${avistamientos}<hr>
 <p style="font-size:11px;color:#718096">Este documento no contiene datos personales del tutor.</p></body></html>`;

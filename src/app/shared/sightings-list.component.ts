@@ -2,19 +2,22 @@ import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { Avistamiento, Reporte } from '../core/models';
 import { nombreCompleto } from '../core/utils';
-import { MapLinkComponent } from './map-link.component';
 
-/** Avistamientos de un reporte. Solo muestra el nombre de quien reporta, nunca sus datos de contacto. */
+/**
+ * Avistamientos de un reporte. Muestra fecha, quién reportó y observaciones; el lugar se ve en el mapa
+ * (punto azul). Nunca muestra datos de contacto.
+ */
 @Component({
   selector: 'app-sightings-list',
-  imports: [DatePipe, MapLinkComponent],
+  imports: [DatePipe],
   template: `
     @if (report().avistamientos.length) {
       <div class="list">
         @for (a of report().avistamientos; track a.id) {
           <div class="sighting">
-            <div class="place"><app-map-link [punto]="a.lugar" /></div>
-            <div class="muted">{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}</div>
+            <div class="when">
+              <span class="dot" aria-hidden="true"></span>{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}
+            </div>
             <div>Reportó: {{ reportero(a) }}</div>
             @if (a.observaciones) {
               <div>{{ a.observaciones }}</div>
@@ -45,8 +48,16 @@ import { MapLinkComponent } from './map-link.component';
       flex-direction: column;
       gap: 4px;
     }
-    .place {
+    .when {
       font-weight: 700;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: #2f7df6;
     }
     img {
       width: 130px;

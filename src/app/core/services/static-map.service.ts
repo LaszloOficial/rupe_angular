@@ -1,27 +1,49 @@
 import { Injectable } from '@angular/core';
-import { MAP_ATTRIBUTION, TILE_SIZE, TILE_URL, worldPixel } from '../map';
-import { Punto } from '../models';
+import {
+  COLOR_AVISTAMIENTO,
+  COLOR_ULTIMO,
+  MAP_ATTRIBUTION,
+  Marcador,
+  TILE_SIZE,
+  TILE_URL,
+  TipoPunto,
+  fitView,
+  worldPixel,
+} from '../map';
 
 export interface StaticMapOptions {
   width: number;
   height: number;
-  zoom: number;
-  /** Dibuja el marcador en el centro (por defecto sí). */
-  pin?: boolean;
+  /** Zoom máximo; se reduce si hace falta para que quepan todos los puntos. */
+  maxZoom?: number;
+  /** Dibuja los puntos sobre la imagen (por defecto sí). Con false, quien la use los superpone con las posiciones devueltas. */
+  dots?: boolean;
 }
 
-/** Genera una imagen PNG de un mapa componiendo teselas en un canvas (sirve para minimapas y para el PDF). */
+export interface StaticMapResult {
+  /** Imagen PNG como URL data:. */
+  url: string;
+  /** Posición de cada punto en píxeles CSS, relativa a la esquina superior izquierda de la imagen. */
+  dots: { x: number; y: number; tipo: TipoPunto }[];
+}
+
+/** Genera la imagen de un mapa componiendo teselas en un canvas (sirve para minimapas y para el PDF). */
 @Injectable({ providedIn: 'root' })
 export class StaticMapService {
-  private readonly cache = new Map<string, Promise<string>>();
+  private readonly cache = new Map<string, Promise<StaticMapResult>>();
 
-  /** Devuelve una URL data: con el mapa. Rechaza si no hay canvas o no se pudo cargar ninguna tesela. */
-  render(punto: Punto, options: StaticMapOptions): Promise<string> {
-    const { width, height, zoom, pin = true } = options;
-    const key = `${punto.lat.toFixed(6)},${punto.lng.toFixed(6)},${zoom},${width}x${height},${pin}`;
+  /** Rechaza si no hay canvas o no se pudo cargar ninguna tesela. */
+  render(marcadores: Marcador[], options: StaticMapOptions): Promise<StaticMapResult> {
+    const { width, height, maxZoom = 15, dots = true } = options;
+    const key = [
+      ...marcadores.map((m) => `${m.tipo}:${m.punto.lat.toFixed(6)},${m.punto.lng.toFixed(6)}`),
+      `${width}x${height}`,
+      maxZoom,
+      dots,
+    ].join('|');
     let result = this.cache.get(key);
     if (!result) {
-      result = this.draw(punto, { width, height, zoom, pin });
+      result = this.draw(marcadores, { width, height, maxZoom, dots });
       result.catch(() => this.cache.delete(key)); // los fallos no se guardan para poder reintentar
       this.cache.set(key, result);
     }
@@ -29,12 +51,12 @@ export class StaticMapService {
   }
 
   private async draw(
-    punto: Punto,
-    { width, height, zoom, pin }: Required<StaticMapOptions>,
-  ): Promise<string> {
+    marcadores: Marcador[],
+    { width, height, maxZoom, dots }: Required<StaticMapOptions>,
+  ): Promise<StaticMapResult> {
+    if (!marcadores.length) throw new Error('No hay puntos para mostrar');
     // Se dibuja al doble de resolución, con teselas de un nivel más, para que se vea nítido.
     const scale = 2;
-    const z = zoom + 1;
     const canvas = document.createElement('canvas');
     canvas.width = width * scale;
     canvas.height = height * scale;
@@ -43,10 +65,18 @@ export class StaticMapService {
     ctx.fillStyle = '#e5e7eb';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const center = worldPixel(punto, z);
+    const view = fitView(
+      marcadores.map((m) => m.punto),
+      width,
+      height,
+      maxZoom,
+    );
+    const z = view.zoom + 1;
+    const center = worldPixel(view.center, z);
     const left = center.x - canvas.width / 2;
     const top = center.y - canvas.height / 2;
     const tilesPerSide = 2 ** z;
+
     const loads: Promise<boolean>[] = [];
     for (
       let ty = Math.floor(top / TILE_SIZE);
@@ -77,9 +107,17 @@ export class StaticMapService {
     if (!(await Promise.all(loads)).some(Boolean))
       throw new Error('No se pudieron cargar las teselas del mapa');
 
-    if (pin) this.drawPin(ctx, canvas.width / 2, canvas.height / 2, scale);
+    const positions = marcadores.map((m) => {
+      const p = worldPixel(m.punto, z);
+      return { x: p.x - left, y: p.y - top, tipo: m.tipo };
+    });
+    if (dots) positions.forEach((p) => this.drawDot(ctx, p.x, p.y, p.tipo, scale));
     this.drawAttribution(ctx, canvas.width, canvas.height, scale);
-    return canvas.toDataURL('image/png');
+
+    return {
+      url: canvas.toDataURL('image/png'),
+      dots: positions.map((p) => ({ x: p.x / scale, y: p.y / scale, tipo: p.tipo })),
+    };
   }
 
   private loadTile(url: string): Promise<HTMLImageElement> {
@@ -99,24 +137,20 @@ export class StaticMapService {
     });
   }
 
-  /** Marcador en forma de gota con la punta en (x, y). */
-  private drawPin(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
-    const r = 8 * scale;
-    const headY = y - 2.3 * r;
+  private drawDot(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    tipo: TipoPunto,
+    scale: number,
+  ): void {
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - r * 0.87, headY + r * 0.5);
-    ctx.arc(x, headY, r, (5 * Math.PI) / 6, Math.PI / 6, false);
-    ctx.closePath();
-    ctx.fillStyle = '#f29b38';
+    ctx.arc(x, y, (tipo === 'ultimo' ? 8 : 7) * scale, 0, 2 * Math.PI);
+    ctx.fillStyle = tipo === 'ultimo' ? COLOR_ULTIMO : COLOR_AVISTAMIENTO;
     ctx.fill();
-    ctx.lineWidth = 2 * scale;
+    ctx.lineWidth = 2.5 * scale;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x, headY, r * 0.4, 0, 2 * Math.PI);
-    ctx.fillStyle = '#1d1303';
-    ctx.fill();
   }
 
   private drawAttribution(

@@ -76,3 +76,32 @@ h3 {
   display: block;
   margin: 10px 0;
 }
+app-mini-map {
+  display: block;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+.dot-ultimo {
+  background: #e5252a;
+}
+.dot-avistamiento {
+  background: #2f7df6;
+}
