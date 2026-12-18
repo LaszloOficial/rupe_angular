@@ -36,7 +36,7 @@ describe('App', () => {
       'Algo salió mal.',
     ]);
     expect(el.querySelector('.toast-error')?.getAttribute('role')).toBe('alert');
-    expect(getComputedStyle(toasts[0]).opacity).toBe('0.9'); // 10 % transparente
+    expect(getComputedStyle(toasts[0]).opacity).toBe('0.94'); // 6 % transparente
 
     el.querySelector<HTMLButtonElement>('.toast-success .close')!.click();
     await fixture.whenStable();
