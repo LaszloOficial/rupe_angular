@@ -3,11 +3,30 @@
   top: 16px;
   right: 16px;
   z-index: 2000; /* por encima de los modales */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   width: min(440px, calc(100vw - 32px));
   pointer-events: none;
+}
+
+/*
+ * Cada aviso va en una "ranura" que se expande al aparecer y se contrae al desaparecer:
+ * así los demás se acomodan suavemente, uno debajo de otro.
+ */
+.slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.3s ease;
+  animation: slot-in 0.3s ease-out;
+}
+.slot.leaving {
+  grid-template-rows: 0fr;
+  pointer-events: none;
+}
+/* El relleno lateral deja espacio a la sombra, que de otro modo el overflow recortaría. */
+.slot-inner {
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 0 12px;
+  overflow: hidden;
 }
 
 .toast {
@@ -15,13 +34,22 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 12px; /* separación entre avisos apilados */
   padding: 14px 16px;
   border: 1px solid;
   border-radius: 6px;
   font-size: 15px;
   line-height: 1.4;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  animation: toast-in 0.2s ease-out;
+  opacity: 0.94; /* 6 % transparente */
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  animation: toast-in 0.3s ease-out;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.slot.leaving .toast {
+  opacity: 0;
+  transform: translateX(24px);
 }
 
 .message {
@@ -96,14 +124,22 @@
   color: #f19aa3;
 }
 
+@keyframes slot-in {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateX(24px);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
+  .slot,
   .toast {
     animation: none;
+    transition: none;
   }
 }

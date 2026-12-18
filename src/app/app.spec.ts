@@ -20,23 +20,32 @@ describe('App', () => {
     expect(el.querySelector('.site-footer')?.textContent).toContain('Datos ficticios');
   });
 
-  it('muestra las notificaciones como pop-ups y permite cerrarlas', async () => {
+  it('muestra las notificaciones como pop-ups apilados, semitransparentes, y permite cerrarlas con una salida suave', async () => {
     const fixture = await render();
     const el = fixture.nativeElement as HTMLElement;
     const notifications = TestBed.inject(NotificationService);
 
     notifications.success('Mascota registrada correctamente.');
     notifications.error('Algo salió mal.');
+    notifications.error('Algo salió mal.'); // los repetidos también se apilan
     await fixture.whenStable();
-    expect(el.querySelector('.toast-success')?.textContent).toContain(
+    const toasts = Array.from(el.querySelectorAll<HTMLElement>('.toast'));
+    expect(toasts.map((t) => t.textContent?.trim())).toEqual([
       'Mascota registrada correctamente.',
-    );
+      'Algo salió mal.',
+      'Algo salió mal.',
+    ]);
     expect(el.querySelector('.toast-error')?.getAttribute('role')).toBe('alert');
+    expect(getComputedStyle(toasts[0]).opacity).toBe('0.9'); // 10 % transparente
 
     el.querySelector<HTMLButtonElement>('.toast-success .close')!.click();
     await fixture.whenStable();
-    expect(el.querySelector('.toast-success')).toBeNull();
-    expect(el.querySelectorAll('.toast')).toHaveLength(1);
+    expect(el.querySelector('.slot.leaving .toast-success')).not.toBeNull(); // sale con animación
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('.toast-success')).toBeNull();
+    });
+    expect(el.querySelectorAll('.toast')).toHaveLength(2);
 
     notifications.toasts().forEach((t) => notifications.dismiss(t.id));
   });
