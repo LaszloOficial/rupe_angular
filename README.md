@@ -73,9 +73,8 @@ geocodificación inversa de Nominatim (OpenStreetMap) y la muestra en un campo q
 número, que OpenStreetMap suele no traer). La dirección se guarda con el reporte o el avistamiento y se ve en el inicio, la tabla de
 reportes, la ficha, el PDF y el contenido del QR. Las coordenadas siguen sin mostrarse nunca.
 
-- **Base de datos:** requiere dos columnas nuevas, opcionales. Ejecuta `database/agregar_direcciones.sql`
-  (`reporte.direccion_visto_ultima_vez` y `avistamiento.direccion_lugar`). La columna `avistamiento.direccion` se conserva como la
-  dirección de contacto de quien reporta.
+- **Base de datos:** requiere dos columnas nuevas, opcionales (`VARCHAR(255) NULL`): `reporte.direccion_visto_ultima_vez` y
+  `avistamiento.direccion_lugar`. La columna `avistamiento.direccion` se conserva como la dirección de contacto de quien reporta.
 - **Servicio:** `core/services/geocoding.service.ts` hace las peticiones de una en una, con al menos 1 segundo de separación (límite del
   servidor público), con caché y cancelación si la persona elige otro punto. Si el servicio falla o no tiene datos, el formulario sigue
   funcionando y la dirección se escribe a mano. El servidor público es para uso ligero: para producción conviene un proveedor propio o de
