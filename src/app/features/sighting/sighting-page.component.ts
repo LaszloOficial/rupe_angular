@@ -3,7 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Foto, Punto } from '../../core/models';
+import { Foto, Ubicacion } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReporteService } from '../../core/services/reporte.service';
@@ -57,7 +57,7 @@ export class SightingPageComponent {
   protected readonly form = this.fb.group({
     folio: ['', Validators.required],
     fecha: [nowLocalIso(), Validators.required],
-    lugar: this.fb.control<Punto | null>(null, Validators.required),
+    lugar: this.fb.control<Ubicacion | null>(null, Validators.required),
     nombre: ['', Validators.maxLength(50)],
     apellidoPaterno: ['', Validators.maxLength(50)],
     apellidoMaterno: ['', Validators.maxLength(50)],
@@ -80,8 +80,12 @@ export class SightingPageComponent {
   );
 
   protected async submit(): Promise<void> {
-    const { folio, ...datos } = this.form.getRawValue();
-    const result = this.reportes.agregarAvistamiento(folio, { ...datos, lugar: datos.lugar! });
+    const { folio, lugar, ...datos } = this.form.getRawValue();
+    const result = this.reportes.agregarAvistamiento(folio, {
+      ...datos,
+      lugar: lugar!.punto,
+      direccionLugar: lugar!.direccion,
+    });
     if (!result.ok) {
       this.notifications.error(result.error);
       return;

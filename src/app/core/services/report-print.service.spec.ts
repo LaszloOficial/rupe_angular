@@ -26,6 +26,7 @@ const reporte: Reporte = {
   estado: 'Activo',
   fechaVistoUltimaVez: '2026-11-15T18:30',
   lugarVistoUltimaVez: { lat: 19.3467, lng: -99.1618 },
+  direccionVistoUltimaVez: 'Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100',
   recompensa: 500,
   mascotaId: 1,
   fechaCreacion: '2026-11-15T19:10',
@@ -35,6 +36,7 @@ const reporte: Reporte = {
       id: 1,
       fecha: '2026-11-16T08:00',
       lugar: { lat: 19.3512, lng: -99.1577 },
+      direccionLugar: 'Calle Xola 500, Narvarte Poniente',
       nombre: null,
       apellidoPaterno: null,
       apellidoMaterno: null,
@@ -134,5 +136,19 @@ describe('ReportPrintService', () => {
   it('devuelve false si el navegador bloquea la ventana emergente', () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     expect(service.print(ficha)).toBe(false);
+  });
+
+  it('muestra las direcciones aproximadas del último lugar visto y de los avistamientos', async () => {
+    const html = await generarHtml();
+    expect(html).toContain('<b>Lugar:</b> Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100');
+    expect(html).toContain('Calle Xola 500, Narvarte Poniente');
+  });
+
+  it('el QR lleva la dirección, no coordenadas', () => {
+    const datos = JSON.parse(
+      (service as unknown as { payload(f: Ficha, a: boolean): string }).payload(ficha, true),
+    );
+    expect(datos.direccion).toBe('Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100');
+    expect(datos.avistamientos[0].direccion).toBe('Calle Xola 500, Narvarte Poniente');
   });
 });

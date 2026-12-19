@@ -3,7 +3,6 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
-  computed,
   effect,
   forwardRef,
   inject,
@@ -14,12 +13,14 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type * as Leaflet from 'leaflet';
 import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL } from '../core/map';
-import { Punto } from '../core/models';
+import { Punto, Ubicacion } from '../core/models';
+import { GeocodingService } from '../core/services/geocoding.service';
 import { NotificationService } from '../core/services/notification.service';
 
 /**
- * Campo de ubicación (columna POINT): se elige el punto en el mapa. No muestra coordenadas.
- * El punto se puede arrastrar, o fijarse con la ubicación actual o con el centro del mapa (útil con teclado).
+ * Campo de ubicación (columna POINT): se elige el punto en el mapa y se obtiene una dirección aproximada que
+ * se puede corregir. No muestra coordenadas. El punto se puede arrastrar, o fijarse con la ubicación actual
+ * o con el centro del mapa (útil con teclado). El valor es `{ punto, direccion }`.
  */
 @Component({
   selector: 'app-location-field',
@@ -56,6 +57,30 @@ import { NotificationService } from '../core/services/notification.service';
           🎯 Marcar el centro del mapa
         </button>
       </div>
+      @if (point()) {
+        <label class="field direccion">
+          <span>Dirección aproximada</span>
+          <input
+            type="text"
+            maxlength="255"
+            autocomplete="off"
+            placeholder="Calle, número, colonia…"
+            [value]="direccion()"
+            (input)="setDireccion($event)"
+          />
+          <small class="muted" aria-live="polite">
+            @if (buscando()) {
+              Buscando dirección…
+            } @else if (estadoDireccion() === 'sin-datos') {
+              No se encontró una dirección para este punto; puedes escribirla.
+            } @else if (estadoDireccion() === 'error') {
+              No se pudo obtener la dirección; puedes escribirla.
+            } @else {
+              Puedes corregirla si hace falta, por ejemplo para agregar el número.
+            }
+          </small>
+        </label>
+      }
     </fieldset>
   `,
   styles: `
@@ -88,6 +113,14 @@ import { NotificationService } from '../core/services/notification.service';
       flex-wrap: wrap;
       gap: 10px;
     }
+    .direccion {
+      margin: 14px 0 0;
+    }
+    small {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+    }
   `,
 })
 export class LocationFieldComponent implements ControlValueAccessor {
@@ -96,20 +129,28 @@ export class LocationFieldComponent implements ControlValueAccessor {
   readonly color = input<'rojo' | 'azul'>('rojo');
 
   protected readonly point = signal<Punto | null>(null);
+  protected readonly direccion = signal('');
+  protected readonly buscando = signal(false);
+  protected readonly estadoDireccion = signal<'ok' | 'sin-datos' | 'error'>('ok');
   protected readonly mapFailed = signal(false);
   protected readonly mapReady = signal(false);
 
   private readonly mapHost = viewChild.required<ElementRef<HTMLElement>>('mapHost');
   private readonly notifications = inject(NotificationService);
+  private readonly geocoding = inject(GeocodingService);
   private leaflet?: typeof Leaflet;
   private map?: Leaflet.Map;
   private marker?: Leaflet.Marker;
-  private onChange: (value: Punto | null) => void = () => {};
+  private busqueda?: AbortController;
+  /** true si la persona escribió la dirección: una respuesta tardía del servicio ya no la sobrescribe. */
+  private editada = false;
+  private onChange: (value: Ubicacion | null) => void = () => {};
 
   constructor() {
     let destroyed = false;
     inject(DestroyRef).onDestroy(() => {
       destroyed = true;
+      this.busqueda?.abort();
       this.map?.remove();
     });
     afterNextRender(() => this.initMap(() => destroyed));
@@ -120,13 +161,26 @@ export class LocationFieldComponent implements ControlValueAccessor {
     });
   }
 
-  writeValue(value: Punto | null): void {
-    this.point.set(value);
+  writeValue(value: Ubicacion | null): void {
+    this.busqueda?.abort();
+    this.buscando.set(false);
+    this.estadoDireccion.set('ok');
+    this.editada = false;
+    this.point.set(value?.punto ?? null);
+    this.direccion.set(value?.direccion ?? '');
   }
-  registerOnChange(fn: (value: Punto | null) => void): void {
+  registerOnChange(fn: (value: Ubicacion | null) => void): void {
     this.onChange = fn;
   }
   registerOnTouched(): void {}
+
+  protected setDireccion(event: Event): void {
+    this.busqueda?.abort(); // si la persona escribe, ya no se espera la respuesta del servicio
+    this.buscando.set(false);
+    this.editada = true;
+    this.direccion.set((event.target as HTMLInputElement).value);
+    this.emitir();
+  }
 
   protected useMyLocation(): void {
     if (!navigator.geolocation) {
@@ -148,12 +202,45 @@ export class LocationFieldComponent implements ControlValueAccessor {
     if (center) this.pick(center.lat, center.lng);
   }
 
-  /** Fija el punto elegido (desde el mapa, el marcador, la ubicación actual o el centro del mapa). */
+  private emitir(): void {
+    const punto = this.point();
+    this.onChange(punto ? { punto, direccion: this.direccion().trim() || null } : null);
+  }
+
+  /** Fija el punto elegido (desde el mapa, el marcador, la ubicación actual o el centro del mapa) y busca su dirección. */
   private pick(lat: number, lng: number): void {
     const punto = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
     this.placeMarker(punto);
     this.point.set(punto);
-    this.onChange(punto);
+    this.editada = false;
+    this.direccion.set('');
+    this.emitir();
+    this.buscarDireccion(punto);
+  }
+
+  private buscarDireccion(punto: Punto): void {
+    this.busqueda?.abort();
+    const busqueda = new AbortController();
+    this.busqueda = busqueda;
+    this.buscando.set(true);
+    this.estadoDireccion.set('ok');
+    this.geocoding.direccionDe(punto, busqueda.signal).then(
+      (direccion) => {
+        if (busqueda.signal.aborted) return; // el punto cambió o la persona escribió su propia dirección
+        this.buscando.set(false);
+        if (direccion === null) {
+          this.estadoDireccion.set('sin-datos');
+          return;
+        }
+        this.direccion.set(direccion);
+        this.emitir();
+      },
+      () => {
+        if (busqueda.signal.aborted) return;
+        this.buscando.set(false);
+        this.estadoDireccion.set('error');
+      },
+    );
   }
 
   private async initMap(isDestroyed: () => boolean): Promise<void> {

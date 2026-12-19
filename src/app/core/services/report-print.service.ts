@@ -79,11 +79,13 @@ export class ReportPrintService {
       color: this.colores(m),
       vistoUltimaVez: r.fechaVistoUltimaVez,
       recompensa: r.recompensa,
+      direccion: r.direccionVistoUltimaVez,
       estado: r.estado,
       ...(withAvistamientos
         ? {
             avistamientos: r.avistamientos.map((a) => ({
               fecha: a.fecha,
+              direccion: a.direccionLugar,
               observaciones: a.observaciones,
             })),
           }
@@ -117,6 +119,9 @@ export class ReportPrintService {
     const mapaBlock = mapa
       ? `<div class="mapbox"><img class="map" src="${mapa}" width="380" height="230" alt="Mapa del último lugar visto y de los avistamientos"/>${leyenda}</div>`
       : '';
+    const lugar = r.direccionVistoUltimaVez
+      ? `<p><b>Lugar:</b> ${esc(r.direccionVistoUltimaVez)}</p>`
+      : '';
     const recompensa =
       r.recompensa !== null
         ? `<p><b>Recompensa:</b> $${esc(r.recompensa.toLocaleString('es-MX'))}</p>`
@@ -126,7 +131,7 @@ export class ReportPrintService {
       ? r.avistamientos
           .map(
             (a) =>
-              `<div class="sighting"><b>${dot(COLOR_AVISTAMIENTO).replace('class="dot"', 'class="dot first"')}${esc(formatFecha(a.fecha))}</b><br>${esc(
+              `<div class="sighting"><b>${dot(COLOR_AVISTAMIENTO).replace('class="dot"', 'class="dot first"')}${esc(formatFecha(a.fecha))}</b>${a.direccionLugar ? `<br>${esc(a.direccionLugar)}` : ''}<br>${esc(
                 a.observaciones ?? 'Sin observaciones',
               )}${a.fotos.length ? `<div>${a.fotos.map((f) => `<img src="${esc(f.src)}" alt="Fotografía del avistamiento"/>`).join('')}</div>` : ''}</div>`,
           )
@@ -159,7 +164,7 @@ section,.top,.where{break-inside:avoid}
 <div class="top">${fotoPrincipal}<div class="data"><h2>${esc(m?.nombre ?? '')}</h2>
 <p><b>Raza:</b> ${esc(razaNombre)}</p><p><b>Sexo:</b> ${esc(m?.sexo ?? '')}</p><p><b>Color:</b> ${esc(this.colores(m))}</p>${senas}${recompensa}</div>${qrBlock}</div>
 <section class="where">${mapaBlock}<div class="data"><h3 style="margin-top:0">Visto por última vez</h3>
-<p><b>Fecha y hora:</b> ${esc(formatFecha(r.fechaVistoUltimaVez))}</p></div></section>
+<p><b>Fecha y hora:</b> ${esc(formatFecha(r.fechaVistoUltimaVez))}</p>${lugar}</div></section>
 ${galeria}
 <h3>Avistamientos registrados</h3>${avistamientos}<hr>
 <p style="font-size:11px;color:#718096">Este documento no contiene datos personales del tutor.</p></body></html>`;

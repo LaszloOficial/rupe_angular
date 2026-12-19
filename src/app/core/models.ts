@@ -16,6 +16,12 @@ export interface Punto {
   lng: number;
 }
 
+/** Lo que elige la persona en el selector de mapa: el punto y la dirección aproximada que se obtuvo de él. */
+export interface Ubicacion {
+  punto: Punto;
+  direccion: string | null;
+}
+
 /** Tabla `raza`. */
 export interface Raza {
   id: number;
@@ -66,6 +72,7 @@ export interface Avistamiento {
   id: number;
   fecha: string;
   lugar: Punto;
+  direccionLugar: string | null; // dirección aproximada del lugar (columna nueva `direccion_lugar`, máx. 255)
   nombre: string | null;
   apellidoPaterno: string | null;
   apellidoMaterno: string | null;
@@ -86,6 +93,7 @@ export interface Reporte {
   estado: EstadoReporte;
   fechaVistoUltimaVez: string;
   lugarVistoUltimaVez: Punto;
+  direccionVistoUltimaVez: string | null; // dirección aproximada (columna nueva `direccion_visto_ultima_vez`, máx. 255)
   recompensa: number | null;
   mascotaId: number;
   fechaCreacion: string;

@@ -36,6 +36,9 @@
       <p>
         <b>Visto por última vez:</b> {{ report().fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
       </p>
+      @if (report().direccionVistoUltimaVez) {
+        <p><b>Lugar:</b> {{ report().direccionVistoUltimaVez }}</p>
+      }
       @if (report().recompensa !== null) {
         <p><b>Recompensa:</b> ${{ report().recompensa | number }}</p>
       }

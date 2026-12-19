@@ -2,8 +2,11 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CDMX } from '../core/map';
-import { Punto } from '../core/models';
+import { Ubicacion } from '../core/models';
+import { GeocodingService } from '../core/services/geocoding.service';
 import { LocationFieldComponent } from './location-field.component';
+
+const DIRECCION = 'Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100';
 
 @Component({
   imports: [ReactiveFormsModule, LocationFieldComponent],
@@ -11,10 +14,19 @@ import { LocationFieldComponent } from './location-field.component';
 })
 class HostComponent {
   color: 'rojo' | 'azul' = 'rojo';
-  readonly control = new FormControl<Punto | null>(null);
+  readonly control = new FormControl<Ubicacion | null>(null);
 }
 
-describe('LocationFieldComponent (mapa interactivo)', () => {
+describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
+  const geocoder = { direccionDe: vi.fn() };
+
+  beforeEach(() => {
+    geocoder.direccionDe.mockReset().mockResolvedValue(DIRECCION);
+    TestBed.configureTestingModule({
+      providers: [{ provide: GeocodingService, useValue: geocoder }],
+    });
+  });
+
   async function render(color: 'rojo' | 'azul' = 'rojo') {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.color = color;
@@ -27,59 +39,144 @@ describe('LocationFieldComponent (mapa interactivo)', () => {
     el
       .querySelector('.leaflet-container')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 0 }));
+  const centro = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('centro'))!
+      .click();
+  const campoDireccion = (el: HTMLElement) =>
+    el.querySelector<HTMLInputElement>('.direccion input');
+  /** Deja que se resuelvan las promesas pendientes y refresca la vista. */
+  async function asentar(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 
-  it('no muestra campos de latitud ni longitud: la ubicación se elige solo en el mapa', async () => {
+  it('no muestra latitud ni longitud: la ubicación se elige solo en el mapa', async () => {
     const { el } = await render();
     expect(el.querySelectorAll('input')).toHaveLength(0);
     expect(el.textContent).not.toMatch(/latitud|longitud/i);
   });
 
-  it('al hacer clic en el mapa coloca el punto y actualiza el formulario', async () => {
+  it('al hacer clic en el mapa coloca el punto, busca la dirección y actualiza el formulario', async () => {
     const { fixture, el, control } = await render();
     expect(el.querySelector('.rupe-dot')).toBeNull();
 
     clickMap(el);
-    await fixture.whenStable();
+    await asentar(fixture);
 
-    expect(control.value).toMatchObject({ lat: expect.any(Number), lng: expect.any(Number) });
+    expect(geocoder.direccionDe).toHaveBeenCalledTimes(1);
+    expect(control.value?.punto).toMatchObject({
+      lat: expect.any(Number),
+      lng: expect.any(Number),
+    });
+    expect(control.value?.direccion).toBe(DIRECCION);
     expect(el.querySelector('.rupe-dot')).not.toBeNull();
-    expect(el.textContent).toContain('Ubicación seleccionada');
+    expect(campoDireccion(el)?.value).toBe(DIRECCION);
     expect(el.textContent).not.toMatch(/\d{2}\.\d{4,}/); // sin coordenadas visibles
+  });
+
+  it('mientras busca avisa «Buscando dirección…» y el formulario ya es válido', async () => {
+    let resolver!: (d: string) => void;
+    geocoder.direccionDe.mockReturnValue(new Promise<string>((r) => (resolver = r)));
+    const { fixture, el, control } = await render();
+
+    clickMap(el);
+    await asentar(fixture);
+    expect(el.textContent).toContain('Buscando dirección');
+    expect(control.value).toMatchObject({ direccion: null }); // se puede guardar sin esperar
+
+    resolver(DIRECCION);
+    await asentar(fixture);
+    expect(el.textContent).not.toContain('Buscando dirección');
+    expect(control.value?.direccion).toBe(DIRECCION);
+  });
+
+  it('la dirección se puede corregir a mano y una respuesta tardía ya no la sobrescribe', async () => {
+    let resolver!: (d: string) => void;
+    geocoder.direccionDe.mockReturnValue(new Promise<string>((r) => (resolver = r)));
+    const { fixture, el, control } = await render();
+    clickMap(el);
+    await asentar(fixture);
+
+    const campo = campoDireccion(el)!;
+    campo.value = 'Av. Universidad 1000 piso 2';
+    campo.dispatchEvent(new Event('input'));
+    resolver('Otra dirección');
+    await asentar(fixture);
+
+    expect(control.value?.direccion).toBe('Av. Universidad 1000 piso 2');
+    expect(campoDireccion(el)?.value).toBe('Av. Universidad 1000 piso 2');
+  });
+
+  it('un punto nuevo descarta la respuesta del anterior', async () => {
+    let resolverA!: (d: string) => void;
+    geocoder.direccionDe
+      .mockReturnValueOnce(new Promise<string>((r) => (resolverA = r)))
+      .mockResolvedValueOnce('Dirección del segundo punto');
+    const { fixture, el, control } = await render();
+
+    clickMap(el);
+    centro(el); // segundo punto
+    await asentar(fixture);
+    resolverA('Dirección vieja');
+    await asentar(fixture);
+
+    expect(control.value?.direccion).toBe('Dirección del segundo punto');
+  });
+
+  it('si el servicio falla o no tiene datos lo avisa y se puede escribir la dirección', async () => {
+    geocoder.direccionDe.mockRejectedValue(new Error('sin red'));
+    const falla = await render();
+    clickMap(falla.el);
+    await asentar(falla.fixture);
+    expect(falla.el.textContent).toContain('No se pudo obtener la dirección');
+    expect(falla.control.value?.direccion).toBeNull();
+
+    const campo = campoDireccion(falla.el)!;
+    campo.value = 'Mi casa';
+    campo.dispatchEvent(new Event('input'));
+    expect(falla.control.value?.direccion).toBe('Mi casa');
+
+    geocoder.direccionDe.mockResolvedValue(null);
+    const sinDatos = await render();
+    clickMap(sinDatos.el);
+    await asentar(sinDatos.fixture);
+    expect(sinDatos.el.textContent).toContain('No se encontró una dirección');
   });
 
   it('el punto es rojo para el último lugar visto y azul para un avistamiento', async () => {
     const rojo = await render('rojo');
     clickMap(rojo.el);
-    await rojo.fixture.whenStable();
+    await asentar(rojo.fixture);
     expect(rojo.el.querySelector('.rupe-dot')?.classList.contains('rupe-dot-rojo')).toBe(true);
 
     const azul = await render('azul');
     clickMap(azul.el);
-    await azul.fixture.whenStable();
+    await asentar(azul.fixture);
     expect(azul.el.querySelector('.rupe-dot')?.classList.contains('rupe-dot-azul')).toBe(true);
   });
 
   it('«Marcar el centro del mapa» fija el punto sin usar el ratón', async () => {
     const { fixture, el, control } = await render();
-    const boton = Array.from(el.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('centro'),
-    )!;
-    boton.click();
-    await fixture.whenStable();
-    expect(control.value?.lat).toBeCloseTo(CDMX.lat, 4);
-    expect(control.value?.lng).toBeCloseTo(CDMX.lng, 4);
-    expect(el.querySelector('.rupe-dot')).not.toBeNull();
+    centro(el);
+    await asentar(fixture);
+    expect(control.value?.punto.lat).toBeCloseTo(CDMX.lat, 4);
+    expect(control.value?.punto.lng).toBeCloseTo(CDMX.lng, 4);
   });
 
-  it('un valor del formulario coloca el punto y reset lo quita', async () => {
+  it('un valor del formulario coloca el punto y muestra su dirección sin volver a buscarla; reset lo quita', async () => {
     const { fixture, el, control } = await render();
-    control.setValue({ lat: 19.5, lng: -99.2 });
-    await fixture.whenStable();
+    control.setValue({ punto: { lat: 19.5, lng: -99.2 }, direccion: 'Calle Guardada 5, Centro' });
+    await asentar(fixture);
     expect(el.querySelectorAll('.rupe-dot')).toHaveLength(1);
+    expect(campoDireccion(el)?.value).toBe('Calle Guardada 5, Centro');
+    expect(geocoder.direccionDe).not.toHaveBeenCalled();
 
     control.reset();
-    await fixture.whenStable();
+    await asentar(fixture);
     expect(el.querySelector('.rupe-dot')).toBeNull();
+    expect(campoDireccion(el)).toBeNull();
     expect(el.textContent).toContain('Haz clic en el mapa');
   });
 });

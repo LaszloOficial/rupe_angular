@@ -18,6 +18,9 @@ import { nombreCompleto } from '../core/utils';
             <div class="when">
               <span class="dot" aria-hidden="true"></span>{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}
             </div>
+            @if (a.direccionLugar) {
+              <div class="muted">{{ a.direccionLugar }}</div>
+            }
             <div>Reportó: {{ reportero(a) }}</div>
             @if (a.observaciones) {
               <div>{{ a.observaciones }}</div>

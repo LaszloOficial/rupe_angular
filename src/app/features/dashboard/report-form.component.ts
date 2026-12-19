@@ -57,7 +57,8 @@ export class ReportFormComponent {
     const result = this.reportes.crear({
       mascotaId: v.mascotaId!,
       fechaVistoUltimaVez: v.reporte.fechaVistoUltimaVez,
-      lugarVistoUltimaVez: v.reporte.lugar!,
+      lugarVistoUltimaVez: v.reporte.lugar!.punto,
+      direccionVistoUltimaVez: v.reporte.lugar!.direccion,
       recompensa: v.reporte.recompensa,
     });
     if (!result.ok) {

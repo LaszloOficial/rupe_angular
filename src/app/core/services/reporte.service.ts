@@ -17,10 +17,13 @@ export interface NuevoReporte {
   mascotaId: number;
   fechaVistoUltimaVez: string;
   lugarVistoUltimaVez: Punto;
+  /** Dirección aproximada del lugar (opcional). */
+  direccionVistoUltimaVez?: string | null;
   recompensa: number | null;
 }
 
-const limpio = (s: string | null): string | null => s?.trim() || null;
+const MAX_DIRECCION = 255;
+const limpio = (s: string | null | undefined): string | null => s?.trim() || null;
 
 @Injectable({ providedIn: 'root' })
 export class ReporteService {
@@ -52,13 +55,21 @@ export class ReporteService {
     return this.historial().filter((h) => h.reporteId === reporteId);
   }
 
-  /** Valida fecha y lugar de un reporte (sin necesitar que la mascota exista aún). Devuelve el error, o null si es válido. */
-  validar(data: Pick<NuevoReporte, 'fechaVistoUltimaVez' | 'lugarVistoUltimaVez'>): string | null {
+  /** Valida fecha, lugar y dirección de un reporte (sin necesitar que la mascota exista aún). Devuelve el error, o null si es válido. */
+  validar(
+    data: Pick<
+      NuevoReporte,
+      'fechaVistoUltimaVez' | 'lugarVistoUltimaVez' | 'direccionVistoUltimaVez'
+    >,
+  ): string | null {
     if (!data.fechaVistoUltimaVez || data.fechaVistoUltimaVez > nowLocalIso()) {
       return 'Selecciona una fecha y hora válidas, que no sean futuras.';
     }
     if (!esPuntoValido(data.lugarVistoUltimaVez))
       return 'Indica el lugar donde se vio por última vez a la mascota.';
+    if ((data.direccionVistoUltimaVez?.trim().length ?? 0) > MAX_DIRECCION) {
+      return `La dirección no puede exceder ${MAX_DIRECCION} caracteres.`;
+    }
     return null;
   }
 
@@ -71,6 +82,7 @@ export class ReporteService {
     const ahora = nowLocalIso();
     const reporte: Reporte = {
       ...data,
+      direccionVistoUltimaVez: limpio(data.direccionVistoUltimaVez),
       id: nextId(this.reportes()),
       estado: 'Activo',
       fechaCreacion: ahora,
@@ -100,6 +112,9 @@ export class ReporteService {
     if (!data.fecha) return fail('Indica la fecha y hora del avistamiento.');
     if (data.fecha > nowLocalIso()) return fail('La fecha del avistamiento no puede ser futura.');
     if (!esPuntoValido(data.lugar)) return fail('Indica el lugar donde viste a la mascota.');
+    if ((data.direccionLugar?.trim().length ?? 0) > MAX_DIRECCION) {
+      return fail(`La dirección no puede exceder ${MAX_DIRECCION} caracteres.`);
+    }
 
     const todos = this.reportes().flatMap((r) => r.avistamientos);
     const avistamiento: Avistamiento = {
@@ -107,6 +122,7 @@ export class ReporteService {
       id: nextId(todos),
       reporteId: reporte.id,
       fechaCreacion: nowLocalIso(),
+      direccionLugar: limpio(data.direccionLugar),
       nombre: limpio(data.nombre),
       apellidoPaterno: limpio(data.apellidoPaterno),
       apellidoMaterno: limpio(data.apellidoMaterno),

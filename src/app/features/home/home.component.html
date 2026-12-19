@@ -26,6 +26,9 @@
           <p class="muted small">
             Visto por última vez: {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
           </p>
+          @if (r.direccionVistoUltimaVez) {
+            <p class="muted small direccion">{{ r.direccionVistoUltimaVez }}</p>
+          }
           <div class="map"><app-mini-map [reporte]="r" [width]="280" [height]="150" /></div>
           <span class="badge">Extraviado</span>
           @if (r.recompensa !== null) {

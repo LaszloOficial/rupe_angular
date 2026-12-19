@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Punto } from '../core/models';
+import { Ubicacion } from '../core/models';
 import { nowLocalIso } from '../core/utils';
 import { LocationFieldComponent } from './location-field.component';
 
@@ -8,7 +8,7 @@ import { LocationFieldComponent } from './location-field.component';
 export function crearGrupoReporte(fb: NonNullableFormBuilder) {
   return fb.group({
     fechaVistoUltimaVez: ['', Validators.required],
-    lugar: fb.control<Punto | null>(null, Validators.required),
+    lugar: fb.control<Ubicacion | null>(null, Validators.required),
     recompensa: fb.control<number | null>(null, [
       Validators.min(0),
       Validators.max(4294967295), // INT UNSIGNED

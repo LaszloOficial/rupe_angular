@@ -86,7 +86,8 @@ export class PetFormComponent {
     const reporte = v.extraviada
       ? {
           fechaVistoUltimaVez: v.reporte.fechaVistoUltimaVez,
-          lugarVistoUltimaVez: v.reporte.lugar!,
+          lugarVistoUltimaVez: v.reporte.lugar!.punto,
+          direccionVistoUltimaVez: v.reporte.lugar!.direccion,
           recompensa: v.reporte.recompensa,
         }
       : null;

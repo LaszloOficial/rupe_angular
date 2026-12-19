@@ -6,6 +6,7 @@ const lugar = { lat: 19.4, lng: -99.1 };
 const avistamiento = (over: Partial<NuevoAvistamiento> = {}): NuevoAvistamiento => ({
   fecha: '2026-11-20T10:00',
   lugar,
+  direccionLugar: null,
   nombre: null,
   apellidoPaterno: null,
   apellidoMaterno: null,
@@ -121,5 +122,40 @@ describe('ReporteService', () => {
     expect(service.validar({ ...base, lugarVistoUltimaVez: { lat: 100, lng: 0 } })).toContain(
       'lugar',
     );
+  });
+
+  it('guarda la dirección aproximada del reporte y del avistamiento (vacía → null)', () => {
+    const r = service.crear({
+      mascotaId: 1,
+      fechaVistoUltimaVez: '2026-11-20T10:00',
+      lugarVistoUltimaVez: lugar,
+      direccionVistoUltimaVez: '  Av. Universidad 1000, Del Carmen  ',
+      recompensa: null,
+    });
+    expect(r.ok && r.value.direccionVistoUltimaVez).toBe('Av. Universidad 1000, Del Carmen');
+    const sin = service.crear({
+      mascotaId: 1,
+      fechaVistoUltimaVez: '2026-11-20T10:00',
+      lugarVistoUltimaVez: lugar,
+      recompensa: null,
+    });
+    expect(sin.ok && sin.value.direccionVistoUltimaVez).toBeNull();
+
+    service.agregarAvistamiento('RU-001', avistamiento({ direccionLugar: ' Calle Xola 500 ' }));
+    expect(service.porId(1)!.avistamientos[0].direccionLugar).toBe('Calle Xola 500');
+  });
+
+  it('rechaza direcciones de más de 255 caracteres (límite de la columna)', () => {
+    const larga = 'x'.repeat(256);
+    expect(
+      service.validar({
+        fechaVistoUltimaVez: '2026-11-20T10:00',
+        lugarVistoUltimaVez: lugar,
+        direccionVistoUltimaVez: larga,
+      }),
+    ).toContain('255');
+    expect(
+      service.agregarAvistamiento('RU-001', avistamiento({ direccionLugar: larga })),
+    ).toMatchObject({ ok: false });
   });
 });

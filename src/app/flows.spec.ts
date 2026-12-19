@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { AuthService } from './core/services/auth.service';
+import { GeocodingService } from './core/services/geocoding.service';
 import { MascotaService } from './core/services/mascota.service';
 import { NotificationService } from './core/services/notification.service';
 import { RazaService } from './core/services/raza.service';
@@ -11,6 +12,7 @@ import { ReporteService } from './core/services/reporte.service';
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 const COORDENADA = /-?\d{1,3}\.\d{3,}/;
+const DIRECCION = 'Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100';
 
 function type(el: Field, value: string) {
   el.value = value;
@@ -45,11 +47,20 @@ describe('Flujos principales', () => {
     el.querySelector('.leaflet-container')!.dispatchEvent(
       new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 0 }),
     );
+    await new Promise((resolve) => setTimeout(resolve)); // deja resolver la búsqueda de dirección
     harness.detectChanges();
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        {
+          provide: GeocodingService,
+          useValue: { direccionDe: vi.fn().mockResolvedValue(DIRECCION) },
+        },
+      ],
+    });
     harness = await RouterTestingHarness.create();
   });
 
@@ -119,6 +130,8 @@ describe('Flujos principales', () => {
     const [guardado] = TestBed.inject(ReporteService).porId(1)!.avistamientos;
     expect(guardado.observaciones).toBe('Vi al perro cerca del parque');
     expect(guardado.nombre).toBeNull();
+    expect(guardado.direccionLugar).toBe(DIRECCION);
+    expect(el.querySelector<HTMLInputElement>('.direccion input')).toBeNull(); // el formulario se limpió
     expect(guardado.lugar.lat).toBeCloseTo(19.4326, 3);
     expect(guardado.lugar.lng).toBeCloseTo(-99.1332, 3);
   });
@@ -184,6 +197,7 @@ describe('Flujos principales', () => {
     const creado = TestBed.inject(ReporteService).porId(4)!;
     expect(creado).toMatchObject({ mascotaId: 1, estado: 'Activo', recompensa: 250 });
     expect(creado.lugarVistoUltimaVez.lat).toBeCloseTo(19.4326, 3);
+    expect(creado.direccionVistoUltimaVez).toBe(DIRECCION);
   });
 
   it('reportes: cada fila muestra un minimapa y no se ve ninguna coordenada', async () => {
@@ -303,6 +317,7 @@ describe('Flujos principales', () => {
     const reporte = TestBed.inject(ReporteService).porId(4)!;
     expect(mascota.nombre).toBe('Toby');
     expect(reporte).toMatchObject({ mascotaId: mascota.id, estado: 'Activo', recompensa: 300 });
+    expect(reporte.direccionVistoUltimaVez).toBe(DIRECCION);
     expect(TestBed.inject(Router).url).toBe('/panel/reportes');
     expect(toasts()).toMatchObject([{ kind: 'success', text: expect.stringContaining('RU-004') }]);
   });
@@ -325,5 +340,30 @@ describe('Flujos principales', () => {
     expect(TestBed.inject(MascotaService).mascotas()).toHaveLength(2);
     expect(TestBed.inject(ReporteService).reportes()).toHaveLength(3);
     expect(TestBed.inject(Router).url).toBe('/panel/mascotas/nueva');
+  });
+
+  it('direcciones: se muestran en inicio, reportes y ficha, y se obtienen y pueden corregirse al elegir el punto', async () => {
+    // Direcciones de los reportes de ejemplo: inicio (público), tabla de reportes y ficha.
+    await open('/');
+    expect(el.textContent).toContain('Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100');
+
+    login('tutor');
+    await open('/panel/reportes');
+    expect(el.textContent).toContain(
+      'Calle Xola 500, Narvarte Poniente, Benito Juárez, C.P. 03020',
+    );
+    Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.includes('Ver ficha'))!
+      .click();
+    harness.detectChanges();
+    expect(el.querySelector('app-report-dialog')?.textContent).toContain(
+      'Lugar: Av. Universidad 1000',
+    );
+
+    // Al elegir un punto en el mapa se obtiene la dirección y se muestra en un campo editable, sin coordenadas.
+    await open('/panel/reportes/nuevo');
+    await pickOnMap();
+    expect(field<HTMLInputElement>('.direccion input').value).toBe(DIRECCION);
+    expect(visibleText(el)).not.toMatch(COORDENADA);
   });
 });
