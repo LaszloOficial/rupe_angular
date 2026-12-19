@@ -2,18 +2,16 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Punto } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { MascotaService } from '../../core/services/mascota.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReporteService } from '../../core/services/reporte.service';
-import { nowLocalIso } from '../../core/utils';
-import { LocationFieldComponent } from '../../shared/location-field.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
+import { ReportFieldsComponent, crearGrupoReporte } from '../../shared/report-fields.component';
 
 @Component({
   selector: 'app-report-form',
-  imports: [ReactiveFormsModule, LocationFieldComponent, PageHeadingComponent],
+  imports: [ReactiveFormsModule, PageHeadingComponent, ReportFieldsComponent],
   templateUrl: './report-form.component.html',
   styles: `
     .pet-preview {
@@ -30,20 +28,13 @@ export class ReportFormComponent {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly now = nowLocalIso();
   protected readonly misMascotas = computed(() =>
     this.mascotas.deUsuario(this.auth.userId() ?? -1),
   );
 
   protected readonly form = this.fb.group({
     mascotaId: this.fb.control<number | null>(null, Validators.required),
-    fechaVistoUltimaVez: ['', Validators.required],
-    lugar: this.fb.control<Punto | null>(null, Validators.required),
-    recompensa: this.fb.control<number | null>(null, [
-      Validators.min(0),
-      Validators.max(4294967295),
-      Validators.pattern(/^\d+$/),
-    ]),
+    reporte: crearGrupoReporte(this.fb),
   });
 
   private readonly status = toSignal(this.form.statusChanges, { initialValue: this.form.status });
@@ -65,9 +56,9 @@ export class ReportFormComponent {
     const v = this.form.getRawValue();
     const result = this.reportes.crear({
       mascotaId: v.mascotaId!,
-      fechaVistoUltimaVez: v.fechaVistoUltimaVez,
-      lugarVistoUltimaVez: v.lugar!,
-      recompensa: v.recompensa,
+      fechaVistoUltimaVez: v.reporte.fechaVistoUltimaVez,
+      lugarVistoUltimaVez: v.reporte.lugar!,
+      recompensa: v.reporte.recompensa,
     });
     if (!result.ok) {
       this.notifications.error(result.error);

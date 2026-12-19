@@ -52,12 +52,19 @@ export class ReporteService {
     return this.historial().filter((h) => h.reporteId === reporteId);
   }
 
-  crear(data: NuevoReporte): Result<Reporte> {
+  /** Valida fecha y lugar de un reporte (sin necesitar que la mascota exista aún). Devuelve el error, o null si es válido. */
+  validar(data: Pick<NuevoReporte, 'fechaVistoUltimaVez' | 'lugarVistoUltimaVez'>): string | null {
     if (!data.fechaVistoUltimaVez || data.fechaVistoUltimaVez > nowLocalIso()) {
-      return fail('Selecciona una fecha y hora válidas, que no sean futuras.');
+      return 'Selecciona una fecha y hora válidas, que no sean futuras.';
     }
     if (!esPuntoValido(data.lugarVistoUltimaVez))
-      return fail('Indica el lugar donde se vio por última vez a la mascota.');
+      return 'Indica el lugar donde se vio por última vez a la mascota.';
+    return null;
+  }
+
+  crear(data: NuevoReporte): Result<Reporte> {
+    const error = this.validar(data);
+    if (error) return fail(error);
     if (!this.mascotas.byId(data.mascotaId))
       return fail('Selecciona una mascota registrada para crear el reporte.');
 

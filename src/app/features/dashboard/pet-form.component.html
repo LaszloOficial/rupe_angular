@@ -58,6 +58,30 @@
   </label>
   <app-images-field label="Fotografías de la mascota" formControlName="fotos" />
 
+  <label class="switch">
+    <input type="checkbox" role="switch" formControlName="extraviada" />
+    <span class="track" aria-hidden="true"></span>
+    <span>¿La mascota está extraviada?</span>
+  </label>
+  <p class="muted tiny switch-hint">
+    Si lo activas, al guardar también se creará el reporte de extravío.
+  </p>
+
+  @if (extraviada()) {
+    <section class="report-section">
+      <h3>Reporte de extravío</h3>
+      <app-report-fields [group]="form.controls.reporte" />
+    </section>
+  }
+
   <p class="muted tiny">* Campos obligatorios</p>
-  <button type="submit" class="btn btn-green" [disabled]="!valid()">Guardar mascota</button>
+  <button
+    type="submit"
+    class="btn"
+    [class.btn-orange]="extraviada()"
+    [class.btn-green]="!extraviada()"
+    [disabled]="!valid()"
+  >
+    {{ extraviada() ? 'Guardar mascota y crear reporte' : 'Guardar mascota' }}
+  </button>
 </form>

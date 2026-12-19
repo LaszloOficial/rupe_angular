@@ -15,19 +15,7 @@
   @if (fotoSeleccionada(); as foto) {
     <img class="preview pet-preview" [src]="foto" alt="Fotografía de la mascota seleccionada" />
   }
-  <label class="field">
-    <span>Fecha y hora en que se vio por última vez *</span>
-    <input type="datetime-local" formControlName="fechaVistoUltimaVez" [max]="now" />
-  </label>
-  <app-location-field
-    color="rojo"
-    label="Lugar donde se vio por última vez *"
-    formControlName="lugar"
-  />
-  <label class="field">
-    <span>Recompensa (opcional)</span>
-    <input type="number" min="0" step="1" formControlName="recompensa" placeholder="Monto" />
-  </label>
+  <app-report-fields [group]="form.controls.reporte" />
 
   <p class="muted tiny">* Campos obligatorios</p>
   <button type="submit" class="btn btn-orange" [disabled]="!valid()">Registrar reporte</button>

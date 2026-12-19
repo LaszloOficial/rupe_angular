@@ -250,4 +250,80 @@ describe('Flujos principales', () => {
     ]);
     vi.restoreAllMocks();
   });
+
+  /** Llena los datos obligatorios de la mascota en «Registrar mascota». */
+  function llenarMascota(nombre: string) {
+    type(field('[formcontrolname=nombre]'), nombre);
+    choose(field('[formcontrolname=sexo]'), 1);
+    type(field('[formcontrolname=fechaNacimiento]'), '2023-01-05');
+    choose(field('[formcontrolname=razaId]'), 2);
+    type(field('[formcontrolname=colorPrincipal]'), 'Café');
+  }
+
+  it('mascotas: el interruptor «extraviada» muestra el formulario de reporte y exige sus campos', async () => {
+    login('tutor');
+    await open('/panel/mascotas/nueva');
+    const submit = field<HTMLButtonElement>('button[type=submit]');
+    expect(el.querySelector('app-report-fields')).toBeNull();
+
+    llenarMascota('Toby');
+    harness.detectChanges();
+    expect(submit.disabled).toBe(false); // sin extravío basta con los datos de la mascota
+    expect(submit.textContent).toContain('Guardar mascota');
+
+    field<HTMLInputElement>('input[role=switch]').click();
+    harness.detectChanges();
+    expect(el.querySelector('app-report-fields')).not.toBeNull();
+    expect(submit.disabled).toBe(true); // ahora faltan fecha y lugar
+    expect(submit.textContent).toContain('crear reporte');
+
+    field<HTMLInputElement>('input[role=switch]').click(); // se desactiva otra vez
+    harness.detectChanges();
+    expect(el.querySelector('app-report-fields')).toBeNull();
+    expect(submit.disabled).toBe(false);
+  });
+
+  it('mascotas: con «extraviada» activado se crean la mascota y su reporte en un solo paso', async () => {
+    login('tutor');
+    await open('/panel/mascotas/nueva');
+    llenarMascota('Toby');
+    field<HTMLInputElement>('input[role=switch]').click();
+    harness.detectChanges();
+
+    type(field('[formcontrolname=fechaVistoUltimaVez]'), '2026-11-20T10:00');
+    type(field('[formcontrolname=recompensa]'), '300');
+    await pickOnMap();
+    expect(el.querySelector('.rupe-dot-rojo')).not.toBeNull();
+    expect(field<HTMLButtonElement>('button[type=submit]').disabled).toBe(false);
+
+    field('form').dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+
+    const mascota = TestBed.inject(MascotaService).deUsuario(2).at(-1)!;
+    const reporte = TestBed.inject(ReporteService).porId(4)!;
+    expect(mascota.nombre).toBe('Toby');
+    expect(reporte).toMatchObject({ mascotaId: mascota.id, estado: 'Activo', recompensa: 300 });
+    expect(TestBed.inject(Router).url).toBe('/panel/reportes');
+    expect(toasts()).toMatchObject([{ kind: 'success', text: expect.stringContaining('RU-004') }]);
+  });
+
+  it('mascotas: si el reporte no es válido no se crea nada (ni la mascota)', async () => {
+    login('tutor');
+    await open('/panel/mascotas/nueva');
+    llenarMascota('Toby');
+    field<HTMLInputElement>('input[role=switch]').click();
+    harness.detectChanges();
+    type(field('[formcontrolname=fechaVistoUltimaVez]'), '2999-01-01T00:00'); // fecha futura
+    await pickOnMap();
+
+    field('form').dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+
+    expect(toasts()).toMatchObject([
+      { kind: 'error', text: expect.stringContaining('no sean futuras') },
+    ]);
+    expect(TestBed.inject(MascotaService).mascotas()).toHaveLength(2);
+    expect(TestBed.inject(ReporteService).reportes()).toHaveLength(3);
+    expect(TestBed.inject(Router).url).toBe('/panel/mascotas/nueva');
+  });
 });

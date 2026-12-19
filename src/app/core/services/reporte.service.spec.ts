@@ -110,4 +110,16 @@ describe('ReporteService', () => {
     expect(service.deUsuario(3)).toHaveLength(0);
     expect(service.deUsuario(1)).toHaveLength(0);
   });
+
+  it('validar revisa fecha y lugar sin necesitar que la mascota exista todavía', () => {
+    const base = { fechaVistoUltimaVez: '2026-11-20T10:00', lugarVistoUltimaVez: lugar };
+    expect(service.validar(base)).toBeNull();
+    expect(service.validar({ ...base, fechaVistoUltimaVez: '2999-01-01T00:00' })).toContain(
+      'no sean futuras',
+    );
+    expect(service.validar({ ...base, fechaVistoUltimaVez: '' })).toContain('fecha y hora');
+    expect(service.validar({ ...base, lugarVistoUltimaVez: { lat: 100, lng: 0 } })).toContain(
+      'lugar',
+    );
+  });
 });
