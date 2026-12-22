@@ -7,6 +7,7 @@ import { GeocodingService } from '../core/services/geocoding.service';
 import { LocationFieldComponent } from './location-field.component';
 
 const DIRECCION = 'Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100';
+const DIRECCION_EN_LINEAS = 'Av. Universidad 1000\nDel Carmen\nCoyoacán\nC.P. 04100';
 
 @Component({
   imports: [ReactiveFormsModule, LocationFieldComponent],
@@ -44,7 +45,7 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
       .find((b) => b.textContent?.includes('centro'))!
       .click();
   const campoDireccion = (el: HTMLElement) =>
-    el.querySelector<HTMLInputElement>('.direccion input');
+    el.querySelector<HTMLTextAreaElement>('.direccion-campo textarea');
   /** Deja que se resuelvan las promesas pendientes y refresca la vista. */
   async function asentar(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
     await new Promise((resolve) => setTimeout(resolve));
@@ -72,7 +73,7 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
     });
     expect(control.value?.direccion).toBe(DIRECCION);
     expect(el.querySelector('.rupe-dot')).not.toBeNull();
-    expect(campoDireccion(el)?.value).toBe(DIRECCION);
+    expect(campoDireccion(el)?.value).toBe(DIRECCION_EN_LINEAS); // una parte por línea
     expect(el.textContent).not.toMatch(/\d{2}\.\d{4,}/); // sin coordenadas visibles
   });
 
@@ -170,7 +171,7 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
     control.setValue({ punto: { lat: 19.5, lng: -99.2 }, direccion: 'Calle Guardada 5, Centro' });
     await asentar(fixture);
     expect(el.querySelectorAll('.rupe-dot')).toHaveLength(1);
-    expect(campoDireccion(el)?.value).toBe('Calle Guardada 5, Centro');
+    expect(campoDireccion(el)?.value).toBe('Calle Guardada 5\nCentro');
     expect(geocoder.direccionDe).not.toHaveBeenCalled();
 
     control.reset();
@@ -178,5 +179,18 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
     expect(el.querySelector('.rupe-dot')).toBeNull();
     expect(campoDireccion(el)).toBeNull();
     expect(el.textContent).toContain('Haz clic en el mapa');
+  });
+
+  it('es un cuadro de texto multilínea (como Observaciones) y lo escrito en varias líneas se guarda separado por comas', async () => {
+    const { fixture, el, control } = await render();
+    clickMap(el);
+    await asentar(fixture);
+
+    const campo = campoDireccion(el)!;
+    expect(campo.tagName).toBe('TEXTAREA');
+    campo.value = 'Calle Reforma 8\nIztapalapa\n\nC.P. 09000';
+    campo.dispatchEvent(new Event('input'));
+    expect(control.value?.direccion).toBe('Calle Reforma 8, Iztapalapa, C.P. 09000');
+    expect(campo.value).toBe('Calle Reforma 8\nIztapalapa\n\nC.P. 09000'); // no se reescribe lo que la persona teclea
   });
 });

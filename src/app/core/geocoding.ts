@@ -27,3 +27,22 @@ export function formatearDireccion(a: DireccionNominatim | null | undefined): st
   }
   return partes.length ? partes.join(', ').slice(0, 255) : null;
 }
+
+/** «Calle 1, Colonia, Alcaldía» → una parte por línea, para el cuadro de texto. */
+export function direccionEnLineas(direccion: string | null | undefined): string {
+  return (direccion ?? '')
+    .split(',')
+    .map((parte) => parte.trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Una parte por línea → «Calle 1, Colonia, Alcaldía», que es como se guarda (máx. 255 caracteres). */
+export function direccionEnUnaLinea(texto: string): string {
+  return texto
+    .split(/\r?\n/)
+    .map((parte) => parte.trim())
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 255);
+}

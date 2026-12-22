@@ -1,4 +1,4 @@
-import { formatearDireccion } from './geocoding';
+import { direccionEnLineas, direccionEnUnaLinea, formatearDireccion } from './geocoding';
 
 describe('formatearDireccion', () => {
   it('arma «Calle Número, Colonia, Alcaldía, C.P.»', () => {
@@ -48,5 +48,32 @@ describe('formatearDireccion', () => {
 
   it('no excede los 255 caracteres de la columna', () => {
     expect(formatearDireccion({ road: 'x'.repeat(400) })?.length).toBe(255);
+  });
+});
+
+describe('dirección en líneas (cuadro de texto)', () => {
+  it('separa por comas y pone cada parte en una línea nueva', () => {
+    expect(direccionEnLineas('Avenida Universidad 1000, Del Carmen, Coyoacán, C.P. 04100')).toBe(
+      'Avenida Universidad 1000\nDel Carmen\nCoyoacán\nC.P. 04100',
+    );
+  });
+
+  it('ignora espacios y comas sobrantes, y acepta valores vacíos', () => {
+    expect(direccionEnLineas('  Calle A  ,, Colonia B ,')).toBe('Calle A\nColonia B');
+    expect(direccionEnLineas('')).toBe('');
+    expect(direccionEnLineas(null)).toBe('');
+  });
+
+  it('al guardar vuelve a una sola línea separada por comas', () => {
+    expect(
+      direccionEnUnaLinea('Avenida Universidad 1000\nDel Carmen\n\n  Coyoacán \r\nC.P. 04100'),
+    ).toBe('Avenida Universidad 1000, Del Carmen, Coyoacán, C.P. 04100');
+    expect(direccionEnUnaLinea('   \n ')).toBe('');
+  });
+
+  it('ida y vuelta conserva la dirección guardada y respeta el límite de 255 caracteres', () => {
+    const guardada = 'Avenida Universidad 1000, Del Carmen, Coyoacán, C.P. 04100';
+    expect(direccionEnUnaLinea(direccionEnLineas(guardada))).toBe(guardada);
+    expect(direccionEnUnaLinea('x\n'.repeat(200))).toHaveLength(255);
   });
 });

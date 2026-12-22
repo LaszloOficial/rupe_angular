@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type * as Leaflet from 'leaflet';
+import { direccionEnLineas, direccionEnUnaLinea } from '../core/geocoding';
 import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL } from '../core/map';
 import { Punto, Ubicacion } from '../core/models';
 import { GeocodingService } from '../core/services/geocoding.service';
@@ -58,16 +59,16 @@ import { NotificationService } from '../core/services/notification.service';
         </button>
       </div>
       @if (point()) {
-        <label class="field direccion">
+        <label class="field direccion-campo">
           <span>Dirección aproximada</span>
-          <input
-            type="text"
+          <textarea
+            rows="4"
             maxlength="255"
             autocomplete="off"
-            placeholder="Calle, número, colonia…"
+            placeholder="Calle y número, colonia, alcaldía, C.P."
             [value]="direccion()"
             (input)="setDireccion($event)"
-          />
+          ></textarea>
           <small class="muted" aria-live="polite">
             @if (buscando()) {
               Buscando dirección…
@@ -76,7 +77,8 @@ import { NotificationService } from '../core/services/notification.service';
             } @else if (estadoDireccion() === 'error') {
               No se pudo obtener la dirección; puedes escribirla.
             } @else {
-              Puedes corregirla si hace falta, por ejemplo para agregar el número.
+              Una parte por línea. Puedes corregirla si hace falta, por ejemplo para agregar el
+              número.
             }
           </small>
         </label>
@@ -113,7 +115,7 @@ import { NotificationService } from '../core/services/notification.service';
       flex-wrap: wrap;
       gap: 10px;
     }
-    .direccion {
+    .direccion-campo {
       margin: 14px 0 0;
     }
     small {
@@ -167,7 +169,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
     this.estadoDireccion.set('ok');
     this.editada = false;
     this.point.set(value?.punto ?? null);
-    this.direccion.set(value?.direccion ?? '');
+    this.direccion.set(direccionEnLineas(value?.direccion));
   }
   registerOnChange(fn: (value: Ubicacion | null) => void): void {
     this.onChange = fn;
@@ -178,7 +180,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
     this.busqueda?.abort(); // si la persona escribe, ya no se espera la respuesta del servicio
     this.buscando.set(false);
     this.editada = true;
-    this.direccion.set((event.target as HTMLInputElement).value);
+    this.direccion.set((event.target as HTMLTextAreaElement).value);
     this.emitir();
   }
 
@@ -204,7 +206,9 @@ export class LocationFieldComponent implements ControlValueAccessor {
 
   private emitir(): void {
     const punto = this.point();
-    this.onChange(punto ? { punto, direccion: this.direccion().trim() || null } : null);
+    this.onChange(
+      punto ? { punto, direccion: direccionEnUnaLinea(this.direccion()) || null } : null,
+    );
   }
 
   /** Fija el punto elegido (desde el mapa, el marcador, la ubicación actual o el centro del mapa) y busca su dirección. */
@@ -232,7 +236,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
           this.estadoDireccion.set('sin-datos');
           return;
         }
-        this.direccion.set(direccion);
+        this.direccion.set(direccionEnLineas(direccion));
         this.emitir();
       },
       () => {

@@ -2,8 +2,35 @@
   <form [formGroup]="form" (ngSubmit)="submit()" [class.form-card]="isMember()">
     <label class="field">
       <span>Folio del reporte *</span>
-      <input type="text" formControlName="folio" placeholder="Ej. RU-001" />
+      <select
+        formControlName="folio"
+        [class.estado-activo]="folioActivo()"
+        [class.estado-inactivo]="!!motivoBloqueo()"
+      >
+        <option value="">Selecciona un reporte</option>
+        @if (activas().length) {
+          <optgroup label="Reportes activos">
+            @for (r of activas(); track r.folio) {
+              <option class="opcion-activa" [value]="r.folio">
+                {{ r.folio }} · {{ r.mascota }}
+              </option>
+            }
+          </optgroup>
+        }
+        @if (inactivas().length) {
+          <optgroup label="Reportes inactivos (no admiten avistamientos)">
+            @for (r of inactivas(); track r.folio) {
+              <option class="opcion-inactiva" [value]="r.folio">
+                {{ r.folio }} · {{ r.mascota }} — {{ r.estado }}
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
     </label>
+    @if (motivoBloqueo()) {
+      <p class="hint-error" role="alert">{{ motivoBloqueo() }}</p>
+    }
     <label class="field">
       <span>Fecha y hora del avistamiento *</span>
       <input type="datetime-local" formControlName="fecha" [max]="now" />
@@ -89,9 +116,6 @@
     >
       Enviar avistamiento
     </button>
-    @if (mostrarAyudaFolio()) {
-      <p class="hint-error">Ingresa un folio existente que corresponda a un reporte activo.</p>
-    }
   </form>
 </ng-template>
 

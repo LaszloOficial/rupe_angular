@@ -13,6 +13,7 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 
 const COORDENADA = /-?\d{1,3}\.\d{3,}/;
 const DIRECCION = 'Av. Universidad 1000, Del Carmen, Coyoacán, C.P. 04100';
+const DIRECCION_EN_LINEAS = 'Av. Universidad 1000\nDel Carmen\nCoyoacán\nC.P. 04100';
 
 function type(el: Field, value: string) {
   el.value = value;
@@ -20,6 +21,10 @@ function type(el: Field, value: string) {
 }
 function choose(select: HTMLSelectElement, index: number) {
   select.selectedIndex = index;
+  select.dispatchEvent(new Event('change'));
+}
+function chooseValue(select: HTMLSelectElement, value: string) {
+  select.value = value;
   select.dispatchEvent(new Event('change'));
 }
 /** Todo lo que una persona puede ver o escuchar: texto, placeholders, etiquetas, alt y title. */
@@ -105,21 +110,21 @@ describe('Flujos principales', () => {
   it('avistamiento público: se elige el lugar en el mapa y se agrega al reporte', async () => {
     await open('/avistamiento');
     const submit = field<HTMLButtonElement>('button[type=submit]');
-    const folio = field<HTMLInputElement>('input[type=text]');
+    const folio = field<HTMLSelectElement>('[formcontrolname=folio]');
     expect(submit.disabled).toBe(true);
     expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
 
-    type(folio, 'RU-003'); // resuelto
+    chooseValue(folio, 'RU-003'); // resuelto
     harness.detectChanges();
     expect(submit.disabled).toBe(true);
     expect(el.querySelector('.hint-error')).not.toBeNull();
 
-    type(folio, 'ru-001');
+    chooseValue(folio, 'RU-001');
     harness.detectChanges();
     expect(submit.disabled).toBe(true); // falta elegir el lugar en el mapa
 
     await pickOnMap();
-    type(field('textarea'), 'Vi al perro cerca del parque');
+    type(field('[formcontrolname=observaciones]'), 'Vi al perro cerca del parque');
     harness.detectChanges();
     expect(submit.disabled).toBe(false);
     expect(el.querySelector('.rupe-dot-azul')).not.toBeNull(); // el avistamiento se marca en azul
@@ -131,7 +136,7 @@ describe('Flujos principales', () => {
     expect(guardado.observaciones).toBe('Vi al perro cerca del parque');
     expect(guardado.nombre).toBeNull();
     expect(guardado.direccionLugar).toBe(DIRECCION);
-    expect(el.querySelector<HTMLInputElement>('.direccion input')).toBeNull(); // el formulario se limpió
+    expect(el.querySelector('.direccion-campo textarea')).toBeNull(); // el formulario se limpió
     expect(guardado.lugar.lat).toBeCloseTo(19.4326, 3);
     expect(guardado.lugar.lng).toBeCloseTo(-99.1332, 3);
   });
@@ -363,7 +368,57 @@ describe('Flujos principales', () => {
     // Al elegir un punto en el mapa se obtiene la dirección y se muestra en un campo editable, sin coordenadas.
     await open('/panel/reportes/nuevo');
     await pickOnMap();
-    expect(field<HTMLInputElement>('.direccion input').value).toBe(DIRECCION);
+    expect(field<HTMLTextAreaElement>('.direccion-campo textarea').value).toBe(DIRECCION_EN_LINEAS);
     expect(visibleText(el)).not.toMatch(COORDENADA);
+  });
+
+  it('avistamiento: el combo de folio agrupa activos e inactivos con el nombre de la mascota', async () => {
+    TestBed.inject(ReporteService).cancelar(2); // RU-002 pasa a ser inactivo
+    await open('/avistamiento');
+    const combo = field<HTMLSelectElement>('[formcontrolname=folio]');
+
+    expect(Array.from(combo.querySelectorAll('optgroup')).map((g) => g.label)).toEqual([
+      'Reportes activos',
+      'Reportes inactivos (no admiten avistamientos)',
+    ]);
+    const texto = (grupo: number) =>
+      Array.from(combo.querySelectorAll('optgroup')[grupo].querySelectorAll('option')).map((o) =>
+        o.textContent?.trim(),
+      );
+    expect(texto(0)).toEqual(['RU-001 · Max']);
+    expect(texto(1)).toEqual(['RU-002 · Luna — Cancelado', 'RU-003 · Luna — Resuelto']);
+
+    // Activos en verde y inactivos en rojo grisáceo.
+    expect(combo.querySelectorAll('option.opcion-activa')).toHaveLength(1);
+    expect(combo.querySelectorAll('option.opcion-inactiva')).toHaveLength(2);
+    expect(combo.querySelector<HTMLOptionElement>('option.opcion-inactiva')!.disabled).toBe(false); // se pueden elegir
+  });
+
+  it('avistamiento: al elegir un reporte inactivo se explica y no deja guardar; uno activo sí', async () => {
+    await open('/avistamiento');
+    const combo = field<HTMLSelectElement>('[formcontrolname=folio]');
+    const submit = field<HTMLButtonElement>('button[type=submit]');
+    await pickOnMap(); // lugar listo para que lo único que falte sea el reporte
+
+    chooseValue(combo, 'RU-003'); // resuelto
+    harness.detectChanges();
+    expect(combo.classList.contains('estado-inactivo')).toBe(true);
+    expect(combo.classList.contains('estado-activo')).toBe(false);
+    expect(field('.hint-error').textContent).toContain('RU-003 está resuelto');
+    expect(submit.disabled).toBe(true);
+
+    // Aunque se fuerce el envío, el servicio rechaza el avistamiento en un reporte inactivo.
+    field('form').dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+    expect(toasts()).toMatchObject([
+      { kind: 'error', text: expect.stringContaining('no estén activos') },
+    ]);
+    expect(TestBed.inject(ReporteService).porId(3)!.avistamientos).toHaveLength(0);
+
+    chooseValue(combo, 'RU-001'); // activo
+    harness.detectChanges();
+    expect(combo.classList.contains('estado-activo')).toBe(true);
+    expect(el.querySelector('.hint-error')).toBeNull();
+    expect(submit.disabled).toBe(false);
   });
 });
