@@ -10,7 +10,7 @@ import {
   fail,
   ok,
 } from '../models';
-import { esPuntoValido, nextId, nowLocalIso, parseFolio } from '../utils';
+import { esPuntoValido, formatFecha, nextId, nowLocalIso, parseFolio } from '../utils';
 import { MascotaService } from './mascota.service';
 
 export interface NuevoReporte {
@@ -111,6 +111,11 @@ export class ReporteService {
       return fail('No se pueden registrar avistamientos en reportes que no estén activos.');
     if (!data.fecha) return fail('Indica la fecha y hora del avistamiento.');
     if (data.fecha > nowLocalIso()) return fail('La fecha del avistamiento no puede ser futura.');
+    if (data.fecha < reporte.fechaVistoUltimaVez) {
+      return fail(
+        `La fecha del avistamiento no puede ser anterior a la del reporte (${formatFecha(reporte.fechaVistoUltimaVez)}).`,
+      );
+    }
     if (!esPuntoValido(data.lugar)) return fail('Indica el lugar donde viste a la mascota.');
     if ((data.direccionLugar?.trim().length ?? 0) > MAX_DIRECCION) {
       return fail(`La dirección no puede exceder ${MAX_DIRECCION} caracteres.`);

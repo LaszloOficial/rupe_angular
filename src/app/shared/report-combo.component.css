@@ -1,0 +1,88 @@
+:host {
+  display: block;
+}
+.combo {
+  position: relative;
+}
+
+.combo-input {
+  padding-right: 40px;
+}
+/* El texto de ayuda se ve siempre en blanco, sin importar qué reporte esté elegido. */
+.combo-input::placeholder {
+  color: var(--text);
+  opacity: 1;
+}
+/* El color del reporte elegido solo se aplica al texto escrito en el cuadro. */
+.combo-input.estado-activo {
+  color: #6fd3a0;
+  border-color: #2f6f52;
+}
+.combo-input.estado-inactivo {
+  color: #b99191;
+  border-color: #6f4a4a;
+}
+
+.combo-flecha {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.combo-flecha:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.combo-lista {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+/* Los títulos de grupo se ven siempre en blanco. */
+.combo-titulo {
+  padding: 8px 12px 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.combo-opcion {
+  padding: 9px 12px 9px 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.combo-opcion.opcion-activa {
+  color: #6fd3a0;
+}
+.combo-opcion.opcion-inactiva {
+  color: #a98585;
+}
+.combo-opcion.resaltada {
+  background: var(--border);
+}
+.combo-opcion[aria-selected='true'] {
+  font-weight: 700;
+}
+.combo-vacio {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}

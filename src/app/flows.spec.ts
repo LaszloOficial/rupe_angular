@@ -8,6 +8,7 @@ import { MascotaService } from './core/services/mascota.service';
 import { NotificationService } from './core/services/notification.service';
 import { RazaService } from './core/services/raza.service';
 import { ReporteService } from './core/services/reporte.service';
+import { nowLocalIso } from './core/utils';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -21,10 +22,6 @@ function type(el: Field, value: string) {
 }
 function choose(select: HTMLSelectElement, index: number) {
   select.selectedIndex = index;
-  select.dispatchEvent(new Event('change'));
-}
-function chooseValue(select: HTMLSelectElement, value: string) {
-  select.value = value;
   select.dispatchEvent(new Event('change'));
 }
 /** Todo lo que una persona puede ver o escuchar: texto, placeholders, etiquetas, alt y title. */
@@ -46,6 +43,16 @@ describe('Flujos principales', () => {
     await harness.navigateByUrl(url);
     el = harness.routeNativeElement as HTMLElement;
   }
+  /** Abre el combo de reportes y elige la opción que contiene ese folio. */
+  function elegirReporte(folio: string) {
+    field<HTMLInputElement>('app-report-combo input').dispatchEvent(new Event('focus'));
+    harness.detectChanges();
+    Array.from(el.querySelectorAll<HTMLElement>('app-report-combo [role=option]'))
+      .find((o) => o.textContent?.includes(folio))!
+      .click();
+    harness.detectChanges();
+  }
+
   /** Elige una ubicación haciendo clic en el mapa (en jsdom, el clic cae en el centro del mapa). */
   async function pickOnMap() {
     await vi.waitFor(() => expect(el.querySelector('.leaflet-container')).not.toBeNull());
@@ -110,16 +117,15 @@ describe('Flujos principales', () => {
   it('avistamiento público: se elige el lugar en el mapa y se agrega al reporte', async () => {
     await open('/avistamiento');
     const submit = field<HTMLButtonElement>('button[type=submit]');
-    const folio = field<HTMLSelectElement>('[formcontrolname=folio]');
     expect(submit.disabled).toBe(true);
     expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
 
-    chooseValue(folio, 'RU-003'); // resuelto
+    elegirReporte('RU-003'); // resuelto
     harness.detectChanges();
     expect(submit.disabled).toBe(true);
     expect(el.querySelector('.hint-error')).not.toBeNull();
 
-    chooseValue(folio, 'RU-001');
+    elegirReporte('RU-001');
     harness.detectChanges();
     expect(submit.disabled).toBe(true); // falta elegir el lugar en el mapa
 
@@ -372,38 +378,41 @@ describe('Flujos principales', () => {
     expect(visibleText(el)).not.toMatch(COORDENADA);
   });
 
-  it('avistamiento: el combo de folio agrupa activos e inactivos con el nombre de la mascota', async () => {
+  it('avistamiento: el combo de reportes agrupa activos e inactivos, con el nombre de la mascota, y se puede buscar escribiendo', async () => {
     TestBed.inject(ReporteService).cancelar(2); // RU-002 pasa a ser inactivo
     await open('/avistamiento');
-    const combo = field<HTMLSelectElement>('[formcontrolname=folio]');
+    const entrada = field<HTMLInputElement>('app-report-combo input');
+    entrada.dispatchEvent(new Event('focus'));
+    harness.detectChanges();
 
-    expect(Array.from(combo.querySelectorAll('optgroup')).map((g) => g.label)).toEqual([
-      'Reportes activos',
-      'Reportes inactivos (no admiten avistamientos)',
+    expect(
+      Array.from(el.querySelectorAll('.combo-titulo')).map((t) => t.textContent?.trim()),
+    ).toEqual(['Reportes activos', 'Reportes inactivos (no admiten avistamientos)']);
+    const textos = () =>
+      Array.from(el.querySelectorAll('[role=option]')).map((o) => o.textContent?.trim());
+    expect(textos()).toEqual([
+      'RU-001 · Max',
+      'RU-002 · Luna — Cancelado',
+      'RU-003 · Luna — Resuelto',
     ]);
-    const texto = (grupo: number) =>
-      Array.from(combo.querySelectorAll('optgroup')[grupo].querySelectorAll('option')).map((o) =>
-        o.textContent?.trim(),
-      );
-    expect(texto(0)).toEqual(['RU-001 · Max']);
-    expect(texto(1)).toEqual(['RU-002 · Luna — Cancelado', 'RU-003 · Luna — Resuelto']);
+    expect(el.querySelectorAll('.opcion-activa')).toHaveLength(1); // verde
+    expect(el.querySelectorAll('.opcion-inactiva')).toHaveLength(2); // rojo grisáceo
 
-    // Activos en verde y inactivos en rojo grisáceo.
-    expect(combo.querySelectorAll('option.opcion-activa')).toHaveLength(1);
-    expect(combo.querySelectorAll('option.opcion-inactiva')).toHaveLength(2);
-    expect(combo.querySelector<HTMLOptionElement>('option.opcion-inactiva')!.disabled).toBe(false); // se pueden elegir
+    type(entrada, 'luna');
+    harness.detectChanges();
+    expect(textos()).toEqual(['RU-002 · Luna — Cancelado', 'RU-003 · Luna — Resuelto']);
   });
 
   it('avistamiento: al elegir un reporte inactivo se explica y no deja guardar; uno activo sí', async () => {
     await open('/avistamiento');
-    const combo = field<HTMLSelectElement>('[formcontrolname=folio]');
+    const entrada = field<HTMLInputElement>('app-report-combo input');
     const submit = field<HTMLButtonElement>('button[type=submit]');
     await pickOnMap(); // lugar listo para que lo único que falte sea el reporte
 
-    chooseValue(combo, 'RU-003'); // resuelto
+    elegirReporte('RU-003'); // resuelto
     harness.detectChanges();
-    expect(combo.classList.contains('estado-inactivo')).toBe(true);
-    expect(combo.classList.contains('estado-activo')).toBe(false);
+    expect(entrada.classList.contains('estado-inactivo')).toBe(true);
+    expect(entrada.classList.contains('estado-activo')).toBe(false);
     expect(field('.hint-error').textContent).toContain('RU-003 está resuelto');
     expect(submit.disabled).toBe(true);
 
@@ -415,10 +424,65 @@ describe('Flujos principales', () => {
     ]);
     expect(TestBed.inject(ReporteService).porId(3)!.avistamientos).toHaveLength(0);
 
-    chooseValue(combo, 'RU-001'); // activo
+    elegirReporte('RU-001'); // activo
     harness.detectChanges();
-    expect(combo.classList.contains('estado-activo')).toBe(true);
+    expect(entrada.classList.contains('estado-activo')).toBe(true);
     expect(el.querySelector('.hint-error')).toBeNull();
     expect(submit.disabled).toBe(false);
+  });
+
+  it('avistamiento: la fecha y hora deben estar entre las del reporte y las actuales', async () => {
+    await open('/avistamiento');
+    const fecha = field<HTMLInputElement>('[formcontrolname=fecha]');
+    const submit = field<HTMLButtonElement>('button[type=submit]');
+    await pickOnMap();
+    elegirReporte('RU-001'); // visto por última vez: 2026-11-15T18:30
+    harness.detectChanges();
+
+    // El calendario recibe los límites: la fecha del reporte y la hora actual.
+    expect(fecha.getAttribute('min')).toBe('2026-11-15T18:30');
+    expect(fecha.getAttribute('max')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(el.textContent).toContain(
+      'Entre 15/11/2026 18:30 (fecha del reporte) y la fecha y hora actual.',
+    );
+    expect(submit.disabled).toBe(false); // la fecha por defecto es la actual
+
+    type(fecha, '2026-11-10T10:00'); // antes del reporte
+    harness.detectChanges();
+    expect(submit.disabled).toBe(true);
+    expect(field('.hint-error').textContent).toContain(
+      'anteriores a las del reporte (15/11/2026 18:30)',
+    );
+
+    type(fecha, '2999-01-01T00:00'); // futura
+    harness.detectChanges();
+    expect(submit.disabled).toBe(true);
+    expect(field('.hint-error').textContent).toContain('posteriores a la fecha y hora actual');
+
+    type(fecha, '2026-11-20T10:00'); // dentro del rango
+    harness.detectChanges();
+    expect(submit.disabled).toBe(false);
+    expect(el.querySelector('.hint-error')).toBeNull();
+  });
+
+  it('avistamiento: una fecha fuera de rango se ajusta al límite más cercano al terminar de editar', async () => {
+    await open('/avistamiento');
+    const fecha = field<HTMLInputElement>('[formcontrolname=fecha]');
+    elegirReporte('RU-001');
+    harness.detectChanges();
+
+    type(fecha, '2026-11-10T10:00');
+    fecha.dispatchEvent(new Event('blur'));
+    harness.detectChanges();
+    expect(fecha.value).toBe('2026-11-15T18:30');
+    expect(toasts()).toMatchObject([
+      { kind: 'info', text: expect.stringContaining('15/11/2026 18:30') },
+    ]);
+
+    type(fecha, '2999-01-01T00:00');
+    fecha.dispatchEvent(new Event('blur'));
+    harness.detectChanges();
+    expect(fecha.value <= nowLocalIso()).toBe(true); // se ajustó a la fecha y hora actuales
+    expect(fecha.value > '2026-12-01T00:00').toBe(true);
   });
 });

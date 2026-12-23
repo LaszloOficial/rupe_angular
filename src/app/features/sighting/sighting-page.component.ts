@@ -1,17 +1,23 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Foto, Ubicacion } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { MascotaService } from '../../core/services/mascota.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ReporteService } from '../../core/services/reporte.service';
-import { formatFolio, nowLocalIso } from '../../core/utils';
+import { formatFecha, formatFolio, nowLocalIso } from '../../core/utils';
 import { ImagesFieldComponent } from '../../shared/images-field.component';
 import { LocationFieldComponent } from '../../shared/location-field.component';
 import { PageHeadingComponent } from '../../shared/page-heading.component';
+import { ReportComboComponent } from '../../shared/report-combo.component';
 
 /**
  * Formulario de avistamiento. Se usa en dos rutas:
@@ -26,6 +32,7 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
     ImagesFieldComponent,
     LocationFieldComponent,
     PageHeadingComponent,
+    ReportComboComponent,
   ],
   templateUrl: './sighting-page.component.html',
   styles: `
@@ -42,21 +49,6 @@ import { PageHeadingComponent } from '../../shared/page-heading.component';
     .submit-public {
       padding: 12px;
     }
-    /* Combo de reportes: activos en verde, inactivos en rojo grisáceo (como deshabilitados). */
-    .opcion-activa {
-      color: #6fd3a0;
-    }
-    .opcion-inactiva {
-      color: #a98585;
-    }
-    select.estado-activo {
-      color: #6fd3a0;
-      border-color: #2f6f52;
-    }
-    select.estado-inactivo {
-      color: #b99191;
-      border-color: #6f4a4a;
-    }
   `,
 })
 export class SightingPageComponent {
@@ -67,13 +59,22 @@ export class SightingPageComponent {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly now = nowLocalIso();
   protected readonly isMember = this.auth.isLoggedIn;
+
+  /** La fecha del avistamiento debe estar entre la del reporte elegido y la fecha y hora actual. */
+  private readonly rangoFecha: ValidatorFn = (control) => {
+    const fecha = control.value as string;
+    if (!fecha) return null;
+    if (fecha > nowLocalIso()) return { futura: true };
+    const folio = (control.parent?.get('folio')?.value as string | undefined) ?? '';
+    const minimo = this.reportes.porFolio(folio)?.fechaVistoUltimaVez;
+    return minimo && fecha < minimo ? { anterior: true } : null;
+  };
 
   // Límites de longitud de las columnas de la tabla `avistamiento`. Los datos de contacto son opcionales.
   protected readonly form = this.fb.group({
     folio: ['', Validators.required],
-    fecha: [nowLocalIso(), Validators.required],
+    fecha: [nowLocalIso(), [Validators.required, this.rangoFecha]],
     lugar: this.fb.control<Ubicacion | null>(null, Validators.required),
     nombre: ['', Validators.maxLength(50)],
     apellidoPaterno: ['', Validators.maxLength(50)],
@@ -93,7 +94,7 @@ export class SightingPageComponent {
   /** Solo se puede enviar con un folio de reporte activo y el formulario completo. */
   protected readonly puedeEnviar = computed(() => this.folioActivo() && this.status() === 'VALID');
   /** Reportes para el combo: los activos primero y luego los inactivos (se ven, pero no admiten avistamientos). */
-  private readonly opciones = computed(() =>
+  protected readonly opciones = computed(() =>
     this.reportes.reportes().map((r) => ({
       folio: formatFolio(r.id),
       mascota: this.mascotas.byId(r.mascotaId)?.nombre ?? 'Sin nombre',
@@ -101,8 +102,6 @@ export class SightingPageComponent {
       activo: r.estado === 'Activo',
     })),
   );
-  protected readonly activas = computed(() => this.opciones().filter((o) => o.activo));
-  protected readonly inactivas = computed(() => this.opciones().filter((o) => !o.activo));
   private readonly seleccionado = computed(() => this.reportes.porFolio(this.folio()));
   /** Por qué no se puede guardar cuando el reporte elegido no está activo (vacío si no hay problema). */
   protected readonly motivoBloqueo = computed(() => {
@@ -111,6 +110,53 @@ export class SightingPageComponent {
       ? `El reporte ${formatFolio(r.id)} está ${r.estado.toLowerCase()}: solo se pueden registrar avistamientos en reportes activos.`
       : '';
   });
+
+  private readonly fechaValor = toSignal(this.form.controls.fecha.valueChanges, {
+    initialValue: this.form.controls.fecha.value,
+  });
+  /** Límite inferior de la fecha: la fecha del reporte elegido ('' si todavía no se elige). */
+  protected readonly minFecha = computed(() => this.seleccionado()?.fechaVistoUltimaVez ?? '');
+  protected readonly ayudaFecha = computed(() =>
+    this.minFecha()
+      ? `Entre ${formatFecha(this.minFecha())} (fecha del reporte) y la fecha y hora actual.`
+      : 'Debe estar entre la fecha del reporte (elígelo arriba) y la fecha y hora actual.',
+  );
+  protected readonly errorFecha = computed(() => {
+    const fecha = this.fechaValor();
+    if (!fecha) return '';
+    if (fecha > nowLocalIso())
+      return 'La fecha y hora no pueden ser posteriores a la fecha y hora actual.';
+    const minimo = this.minFecha();
+    return minimo && fecha < minimo
+      ? `La fecha y hora no pueden ser anteriores a las del reporte (${formatFecha(minimo)}).`
+      : '';
+  });
+
+  constructor() {
+    // Al cambiar de reporte cambia el límite inferior de la fecha: se vuelve a validar.
+    this.form.controls.folio.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.fecha.updateValueAndValidity());
+  }
+
+  /** Fecha y hora actuales, que se evalúan al dibujar el formulario (límite superior del calendario). */
+  protected ahora(): string {
+    return nowLocalIso();
+  }
+
+  /** Al terminar de editar, una fecha fuera del rango se ajusta al límite más cercano. */
+  protected ajustarFecha(): void {
+    const fecha = this.form.controls.fecha.value;
+    if (!fecha) return;
+    const maximo = nowLocalIso();
+    const minimo = this.minFecha();
+    const ajustada = fecha > maximo ? maximo : minimo && fecha < minimo ? minimo : fecha;
+    if (ajustada === fecha) return;
+    this.form.controls.fecha.setValue(ajustada);
+    this.notifications.info(
+      `La fecha y hora se ajustaron al límite permitido (${formatFecha(ajustada)}).`,
+    );
+  }
 
   protected async submit(): Promise<void> {
     const { folio, lugar, ...datos } = this.form.getRawValue();

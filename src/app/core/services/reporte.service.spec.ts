@@ -158,4 +158,18 @@ describe('ReporteService', () => {
       service.agregarAvistamiento('RU-001', avistamiento({ direccionLugar: larga })),
     ).toMatchObject({ ok: false });
   });
+
+  it('el avistamiento no puede ser anterior a la fecha del reporte (RU-001: 15/11/2026 18:30)', () => {
+    const antes = service.agregarAvistamiento(
+      'RU-001',
+      avistamiento({ fecha: '2026-11-15T18:29' }),
+    );
+    expect(antes).toEqual({
+      ok: false,
+      error: 'La fecha del avistamiento no puede ser anterior a la del reporte (15/11/2026 18:30).',
+    });
+    expect(
+      service.agregarAvistamiento('RU-001', avistamiento({ fecha: '2026-11-15T18:30' })).ok,
+    ).toBe(true); // justo en el límite
+  });
 });

@@ -1,0 +1,63 @@
+<div class="combo">
+  <input
+    class="combo-input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [id]="id"
+    [placeholder]="placeholder()"
+    [value]="texto()"
+    [disabled]="deshabilitado()"
+    [class.estado-activo]="seleccion()?.activo === true"
+    [class.estado-inactivo]="seleccion() && !seleccion()!.activo"
+    [attr.aria-expanded]="abierto()"
+    [attr.aria-controls]="abierto() ? id + '-lista' : null"
+    [attr.aria-activedescendant]="opcionResaltada() ? opcionId(opcionResaltada()!) : null"
+    (input)="escribir($event)"
+    (focus)="abrir()"
+    (click)="abrir()"
+    (keydown)="teclas($event)"
+    (blur)="alSalir()"
+  />
+  <button
+    type="button"
+    class="combo-flecha"
+    tabindex="-1"
+    aria-label="Mostrar u ocultar los reportes"
+    (click)="alternar()"
+  >
+    ▾
+  </button>
+
+  @if (abierto()) {
+    <div
+      class="combo-lista"
+      role="listbox"
+      [id]="id + '-lista'"
+      (mousedown)="$event.preventDefault()"
+    >
+      @for (g of grupos(); track g.titulo) {
+        <div role="group" [attr.aria-label]="g.titulo">
+          <div class="combo-titulo" aria-hidden="true">{{ g.titulo }}</div>
+          @for (o of g.opciones; track o.folio) {
+            <div
+              role="option"
+              class="combo-opcion"
+              [id]="opcionId(o)"
+              [class.opcion-activa]="o.activo"
+              [class.opcion-inactiva]="!o.activo"
+              [class.resaltada]="o === opcionResaltada()"
+              [attr.aria-selected]="o.folio === valor()"
+              (click)="elegir(o); $event.preventDefault()"
+            >
+              {{ etiqueta(o) }}
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="combo-vacio" role="status">No hay reportes que coincidan.</div>
+      }
+    </div>
+  }
+</div>

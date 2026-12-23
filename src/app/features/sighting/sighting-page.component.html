@@ -2,39 +2,26 @@
   <form [formGroup]="form" (ngSubmit)="submit()" [class.form-card]="isMember()">
     <label class="field">
       <span>Folio del reporte *</span>
-      <select
-        formControlName="folio"
-        [class.estado-activo]="folioActivo()"
-        [class.estado-inactivo]="!!motivoBloqueo()"
-      >
-        <option value="">Selecciona un reporte</option>
-        @if (activas().length) {
-          <optgroup label="Reportes activos">
-            @for (r of activas(); track r.folio) {
-              <option class="opcion-activa" [value]="r.folio">
-                {{ r.folio }} · {{ r.mascota }}
-              </option>
-            }
-          </optgroup>
-        }
-        @if (inactivas().length) {
-          <optgroup label="Reportes inactivos (no admiten avistamientos)">
-            @for (r of inactivas(); track r.folio) {
-              <option class="opcion-inactiva" [value]="r.folio">
-                {{ r.folio }} · {{ r.mascota }} — {{ r.estado }}
-              </option>
-            }
-          </optgroup>
-        }
-      </select>
+      <app-report-combo formControlName="folio" [opciones]="opciones()" />
+      <small class="muted">Escribe el folio o el nombre de la mascota para buscar.</small>
     </label>
     @if (motivoBloqueo()) {
       <p class="hint-error" role="alert">{{ motivoBloqueo() }}</p>
     }
     <label class="field">
       <span>Fecha y hora del avistamiento *</span>
-      <input type="datetime-local" formControlName="fecha" [max]="now" />
+      <input
+        type="datetime-local"
+        formControlName="fecha"
+        [attr.min]="minFecha() || null"
+        [attr.max]="ahora()"
+        (blur)="ajustarFecha()"
+      />
+      <small class="muted">{{ ayudaFecha() }}</small>
     </label>
+    @if (errorFecha()) {
+      <p class="hint-error" role="alert">{{ errorFecha() }}</p>
+    }
     <app-location-field color="azul" label="Lugar donde lo viste *" formControlName="lugar" />
 
     <label class="field">
