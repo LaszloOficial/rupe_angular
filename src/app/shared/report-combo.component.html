@@ -50,6 +50,7 @@
               [class.resaltada]="o === opcionResaltada()"
               [attr.aria-selected]="o.folio === valor()"
               (click)="elegir(o); $event.preventDefault()"
+              (mousemove)="resaltar(o)"
             >
               {{ etiqueta(o) }}
             </div>

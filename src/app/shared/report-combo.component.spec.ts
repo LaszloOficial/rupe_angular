@@ -57,6 +57,11 @@ describe('ReportComboComponent (autocompletado)', () => {
     expect(el.querySelectorAll('.opcion-activa')).toHaveLength(2);
     expect(el.querySelectorAll('.opcion-inactiva')).toHaveLength(2);
     expect(entrada.getAttribute('aria-expanded')).toBe('true');
+    // Los títulos de grupo no se ven más pequeños que los nombres de los reportes.
+    const tamano = (e: Element) => parseFloat(getComputedStyle(e).fontSize);
+    expect(tamano(el.querySelector('.combo-titulo')!)).toBeGreaterThanOrEqual(
+      tamano(el.querySelector('[role=option]')!),
+    );
   });
 
   it('al escribir filtra por folio, nombre o estado, sin importar mayúsculas, acentos ni guiones', async () => {
@@ -201,5 +206,26 @@ describe('ReportComboComponent (autocompletado)', () => {
     control.reset();
     fixture.detectChanges();
     expect(entrada.value).toBe('');
+  });
+
+  it('el cursor sobre una opción la resalta igual que las flechas, y el teclado sigue desde ahí', async () => {
+    const { fixture, el, entrada } = await render();
+    abrir(entrada);
+    fixture.detectChanges();
+    const items = el.querySelectorAll<HTMLElement>('[role=option]');
+
+    items[2].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.resaltada')).toHaveLength(1); // un solo resaltado a la vez
+    expect(el.querySelector('.resaltada')).toBe(items[2]);
+    expect(entrada.getAttribute('aria-activedescendant')).toBe(items[2].id);
+
+    tecla(entrada, 'ArrowDown');
+    fixture.detectChanges();
+    expect(el.querySelector('.resaltada')).toBe(items[3]);
+
+    items[0].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    fixture.detectChanges();
+    expect(el.querySelector('.resaltada')).toBe(items[0]);
   });
 });

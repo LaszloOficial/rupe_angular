@@ -77,8 +77,7 @@ import { NotificationService } from '../core/services/notification.service';
             } @else if (estadoDireccion() === 'error') {
               No se pudo obtener la dirección; puedes escribirla.
             } @else {
-              Una parte por línea. Puedes corregirla si hace falta, por ejemplo para agregar el
-              número.
+              Puedes corregirla si hace falta, por ejemplo para agregar el número.
             }
           </small>
         </label>

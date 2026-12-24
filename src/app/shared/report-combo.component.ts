@@ -138,6 +138,12 @@ export class ReportComboComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
+  /** El cursor sobre una opción la resalta igual que las flechas del teclado (un solo resaltado a la vez). */
+  protected resaltar(o: OpcionReporte): void {
+    const i = this.lista().indexOf(o);
+    if (i >= 0 && i !== this.indice()) this.indice.set(i);
+  }
+
   protected cerrar(): void {
     this.abierto.set(false);
     this.escrito.set(null); // el cuadro vuelve a mostrar la selección (o queda vacío)
