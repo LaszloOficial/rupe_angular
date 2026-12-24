@@ -114,20 +114,32 @@ describe('Flujos principales', () => {
     expect(TestBed.inject(AuthService).role()).toBe('Administrador');
   });
 
-  it('avistamiento público: se elige el lugar en el mapa y se agrega al reporte', async () => {
+  it('avistamiento público: al inicio solo está el folio; con un reporte activo aparece el resto y se agrega el avistamiento', async () => {
     await open('/avistamiento');
+    expect(el.querySelector('app-report-combo')).not.toBeNull();
+    for (const campo of [
+      '[formcontrolname=fecha]',
+      'app-location-field',
+      '[formcontrolname=observaciones]',
+      'button[type=submit]',
+    ]) {
+      expect(el.querySelector(campo), campo).toBeNull(); // todavía no se muestra
+    }
+
+    elegirReporte('RU-003'); // resuelto: avisa con un toast rojo y sigue sin mostrar el resto
+    expect(toasts()).toMatchObject([
+      {
+        kind: 'error',
+        text: 'El reporte RU-003 está resuelto: solo se pueden registrar avistamientos en reportes activos.',
+      },
+    ]);
+    expect(el.querySelector('[formcontrolname=fecha]')).toBeNull();
+
+    elegirReporte('RU-001'); // activo: aparece desde «Fecha y hora» hasta el botón
     const submit = field<HTMLButtonElement>('button[type=submit]');
-    expect(submit.disabled).toBe(true);
-    expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
-
-    elegirReporte('RU-003'); // resuelto
-    harness.detectChanges();
-    expect(submit.disabled).toBe(true);
-    expect(el.querySelector('.hint-error')).not.toBeNull();
-
-    elegirReporte('RU-001');
-    harness.detectChanges();
+    expect(submit.textContent).toContain('Registrar avistamiento');
     expect(submit.disabled).toBe(true); // falta elegir el lugar en el mapa
+    expect(visibleText(el)).not.toMatch(/latitud|longitud/i);
 
     await pickOnMap();
     type(field('[formcontrolname=observaciones]'), 'Vi al perro cerca del parque');
@@ -137,14 +149,19 @@ describe('Flujos principales', () => {
 
     field('form').dispatchEvent(new Event('submit'));
     harness.detectChanges();
-    expect(toasts()).toMatchObject([{ kind: 'success', text: expect.stringContaining('RU-001') }]);
+    expect(toasts().at(-1)).toMatchObject({
+      kind: 'success',
+      text: expect.stringContaining('RU-001'),
+    });
     const [guardado] = TestBed.inject(ReporteService).porId(1)!.avistamientos;
     expect(guardado.observaciones).toBe('Vi al perro cerca del parque');
     expect(guardado.nombre).toBeNull();
     expect(guardado.direccionLugar).toBe(DIRECCION);
-    expect(el.querySelector('.direccion-campo textarea')).toBeNull(); // el formulario se limpió
     expect(guardado.lugar.lat).toBeCloseTo(19.4326, 3);
     expect(guardado.lugar.lng).toBeCloseTo(-99.1332, 3);
+    // El formulario vuelve al inicio: solo el folio.
+    expect(el.querySelector('[formcontrolname=fecha]')).toBeNull();
+    expect(el.querySelector('button[type=submit]')).toBeNull();
   });
 
   it('las rutas del panel exigen sesión y respetan el rol', async () => {
@@ -403,41 +420,35 @@ describe('Flujos principales', () => {
     expect(textos()).toEqual(['RU-002 · Luna — Cancelado', 'RU-003 · Luna — Resuelto']);
   });
 
-  it('avistamiento: al elegir un reporte inactivo se explica y no deja guardar; uno activo sí', async () => {
+  it('avistamiento: un reporte inactivo avisa con un toast rojo y no muestra el resto del formulario', async () => {
+    TestBed.inject(ReporteService).cancelar(2); // RU-002 pasa a ser inactivo (cancelado)
     await open('/avistamiento');
     const entrada = field<HTMLInputElement>('app-report-combo input');
-    const submit = field<HTMLButtonElement>('button[type=submit]');
-    await pickOnMap(); // lugar listo para que lo único que falte sea el reporte
 
-    elegirReporte('RU-003'); // resuelto
-    harness.detectChanges();
+    elegirReporte('RU-002');
     expect(entrada.classList.contains('estado-inactivo')).toBe(true);
-    expect(entrada.classList.contains('estado-activo')).toBe(false);
-    expect(field('.hint-error').textContent).toContain('RU-003 está resuelto');
-    expect(submit.disabled).toBe(true);
+    expect(toasts().at(-1)).toMatchObject({
+      kind: 'error',
+      text: 'El reporte RU-002 está cancelado: solo se pueden registrar avistamientos en reportes activos.',
+    });
+    expect(el.querySelector('button[type=submit]')).toBeNull();
+    expect(el.querySelector('.hint-error')).toBeNull(); // el aviso es un toast, no texto dentro del formulario
 
-    // Aunque se fuerce el envío, el servicio rechaza el avistamiento en un reporte inactivo.
-    field('form').dispatchEvent(new Event('submit'));
-    harness.detectChanges();
-    expect(toasts()).toMatchObject([
-      { kind: 'error', text: expect.stringContaining('no estén activos') },
-    ]);
-    expect(TestBed.inject(ReporteService).porId(3)!.avistamientos).toHaveLength(0);
-
-    elegirReporte('RU-001'); // activo
-    harness.detectChanges();
+    elegirReporte('RU-001'); // activo: se muestra el formulario
     expect(entrada.classList.contains('estado-activo')).toBe(true);
-    expect(el.querySelector('.hint-error')).toBeNull();
-    expect(submit.disabled).toBe(false);
+    expect(el.querySelector('button[type=submit]')).not.toBeNull();
+
+    elegirReporte('RU-003'); // y si vuelve a elegir uno inactivo, se oculta de nuevo
+    expect(el.querySelector('button[type=submit]')).toBeNull();
+    expect(TestBed.inject(ReporteService).porId(3)!.avistamientos).toHaveLength(0);
   });
 
   it('avistamiento: la fecha y hora deben estar entre las del reporte y las actuales', async () => {
     await open('/avistamiento');
+    elegirReporte('RU-001'); // visto por última vez: 2026-11-15T18:30
     const fecha = field<HTMLInputElement>('[formcontrolname=fecha]');
     const submit = field<HTMLButtonElement>('button[type=submit]');
     await pickOnMap();
-    elegirReporte('RU-001'); // visto por última vez: 2026-11-15T18:30
-    harness.detectChanges();
 
     // El calendario recibe los límites: la fecha del reporte y la hora actual.
     expect(fecha.getAttribute('min')).toBe('2026-11-15T18:30');
@@ -467,17 +478,17 @@ describe('Flujos principales', () => {
 
   it('avistamiento: una fecha fuera de rango se ajusta al límite más cercano al terminar de editar', async () => {
     await open('/avistamiento');
-    const fecha = field<HTMLInputElement>('[formcontrolname=fecha]');
     elegirReporte('RU-001');
-    harness.detectChanges();
+    const fecha = field<HTMLInputElement>('[formcontrolname=fecha]');
 
     type(fecha, '2026-11-10T10:00');
     fecha.dispatchEvent(new Event('blur'));
     harness.detectChanges();
     expect(fecha.value).toBe('2026-11-15T18:30');
-    expect(toasts()).toMatchObject([
-      { kind: 'info', text: expect.stringContaining('15/11/2026 18:30') },
-    ]);
+    expect(toasts().at(-1)).toMatchObject({
+      kind: 'info',
+      text: expect.stringContaining('15/11/2026 18:30'),
+    });
 
     type(fecha, '2999-01-01T00:00');
     fecha.dispatchEvent(new Event('blur'));

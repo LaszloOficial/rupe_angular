@@ -8,7 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Foto, Ubicacion } from '../../core/models';
+import { Foto, Reporte, Ubicacion } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { MascotaService } from '../../core/services/mascota.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -103,13 +103,6 @@ export class SightingPageComponent {
     })),
   );
   private readonly seleccionado = computed(() => this.reportes.porFolio(this.folio()));
-  /** Por qué no se puede guardar cuando el reporte elegido no está activo (vacío si no hay problema). */
-  protected readonly motivoBloqueo = computed(() => {
-    const r = this.seleccionado();
-    return r && r.estado !== 'Activo'
-      ? `El reporte ${formatFolio(r.id)} está ${r.estado.toLowerCase()}: solo se pueden registrar avistamientos en reportes activos.`
-      : '';
-  });
 
   private readonly fechaValor = toSignal(this.form.controls.fecha.valueChanges, {
     initialValue: this.form.controls.fecha.value,
@@ -133,10 +126,18 @@ export class SightingPageComponent {
   });
 
   constructor() {
-    // Al cambiar de reporte cambia el límite inferior de la fecha: se vuelve a validar.
-    this.form.controls.folio.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.form.controls.fecha.updateValueAndValidity());
+    this.form.controls.folio.valueChanges.pipe(takeUntilDestroyed()).subscribe((folio) => {
+      // Al cambiar de reporte cambia el límite inferior de la fecha: se vuelve a validar.
+      this.form.controls.fecha.updateValueAndValidity();
+      // Un reporte que no está activo no admite avistamientos: se avisa y no se muestra el resto del formulario.
+      const reporte = this.reportes.porFolio(folio);
+      if (reporte && reporte.estado !== 'Activo')
+        this.notifications.error(this.mensajeInactivo(reporte));
+    });
+  }
+
+  private mensajeInactivo(reporte: Reporte): string {
+    return `El reporte ${formatFolio(reporte.id)} está ${reporte.estado.toLowerCase()}: solo se pueden registrar avistamientos en reportes activos.`;
   }
 
   /** Fecha y hora actuales, que se evalúan al dibujar el formulario (límite superior del calendario). */
@@ -159,6 +160,10 @@ export class SightingPageComponent {
   }
 
   protected async submit(): Promise<void> {
+    if (!this.puedeEnviar()) {
+      this.form.markAllAsTouched();
+      return;
+    }
     const { folio, lugar, ...datos } = this.form.getRawValue();
     const result = this.reportes.agregarAvistamiento(folio, {
       ...datos,

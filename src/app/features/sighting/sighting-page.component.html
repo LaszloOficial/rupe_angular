@@ -5,104 +5,110 @@
       <app-report-combo formControlName="folio" [opciones]="opciones()" />
       <small class="muted">Escribe el folio o el nombre de la mascota para buscar.</small>
     </label>
-    @if (motivoBloqueo()) {
-      <p class="hint-error" role="alert">{{ motivoBloqueo() }}</p>
-    }
-    <label class="field">
-      <span>Fecha y hora del avistamiento *</span>
-      <input
-        type="datetime-local"
-        formControlName="fecha"
-        [attr.min]="minFecha() || null"
-        [attr.max]="ahora()"
-        (blur)="ajustarFecha()"
-      />
-      <small class="muted">{{ ayudaFecha() }}</small>
-    </label>
-    @if (errorFecha()) {
-      <p class="hint-error" role="alert">{{ errorFecha() }}</p>
-    }
-    <app-location-field color="azul" label="Lugar donde lo viste *" formControlName="lugar" />
 
-    <label class="field">
-      <span>Nombre</span>
-      <input
-        type="text"
-        formControlName="nombre"
-        maxlength="50"
-        autocomplete="given-name"
-        placeholder="Tu nombre (opcional)"
-      />
-    </label>
-    <label class="field">
-      <span>Apellido paterno</span>
-      <input
-        type="text"
-        formControlName="apellidoPaterno"
-        maxlength="50"
-        autocomplete="family-name"
-        placeholder="Opcional"
-      />
-    </label>
-    <label class="field">
-      <span>Apellido materno</span>
-      <input type="text" formControlName="apellidoMaterno" maxlength="50" placeholder="Opcional" />
-    </label>
-    <label class="field">
-      <span>Teléfono de contacto</span>
-      <input
-        type="tel"
-        formControlName="telefono"
-        maxlength="20"
-        autocomplete="tel"
-        placeholder="Opcional"
-      />
-    </label>
-    <label class="field">
-      <span>Correo electrónico</span>
-      <input
-        type="email"
-        formControlName="email"
-        maxlength="255"
-        autocomplete="email"
-        placeholder="Opcional"
-      />
-    </label>
-    <label class="field">
-      <span>Dirección</span>
-      <input
-        type="text"
-        formControlName="direccion"
-        maxlength="255"
-        autocomplete="street-address"
-        placeholder="Opcional"
-      />
-    </label>
-    <label class="field">
-      <span>Observaciones</span>
-      <textarea
-        formControlName="observaciones"
-        rows="3"
-        maxlength="500"
-        placeholder="Describe dónde y cómo lo viste"
-      ></textarea>
-    </label>
-    <app-images-field label="Fotografías del avistamiento" formControlName="fotos" />
+    <!-- El resto del formulario aparece solo cuando se elige un reporte activo. -->
+    @if (folioActivo()) {
+      <label class="field">
+        <span>Fecha y hora del avistamiento *</span>
+        <input
+          type="datetime-local"
+          formControlName="fecha"
+          [attr.min]="minFecha() || null"
+          [attr.max]="ahora()"
+          (blur)="ajustarFecha()"
+        />
+        <small class="muted">{{ ayudaFecha() }}</small>
+      </label>
+      @if (errorFecha()) {
+        <p class="hint-error" role="alert">{{ errorFecha() }}</p>
+      }
+      <app-location-field color="azul" label="Lugar donde lo viste *" formControlName="lugar" />
 
-    <p class="muted tiny">
-      * Campos obligatorios. Tus datos de contacto solo los verá quien administra el reporte.
-    </p>
-    <button
-      type="submit"
-      class="btn"
-      [class.btn-green]="isMember()"
-      [class.btn-orange]="!isMember()"
-      [class.btn-block]="!isMember()"
-      [class.submit-public]="!isMember()"
-      [disabled]="!puedeEnviar()"
-    >
-      Enviar avistamiento
-    </button>
+      <label class="field">
+        <span>Nombre</span>
+        <input
+          type="text"
+          formControlName="nombre"
+          maxlength="50"
+          autocomplete="given-name"
+          placeholder="Tu nombre (opcional)"
+        />
+      </label>
+      <label class="field">
+        <span>Apellido paterno</span>
+        <input
+          type="text"
+          formControlName="apellidoPaterno"
+          maxlength="50"
+          autocomplete="family-name"
+          placeholder="Opcional"
+        />
+      </label>
+      <label class="field">
+        <span>Apellido materno</span>
+        <input
+          type="text"
+          formControlName="apellidoMaterno"
+          maxlength="50"
+          placeholder="Opcional"
+        />
+      </label>
+      <label class="field">
+        <span>Teléfono de contacto</span>
+        <input
+          type="tel"
+          formControlName="telefono"
+          maxlength="20"
+          autocomplete="tel"
+          placeholder="Opcional"
+        />
+      </label>
+      <label class="field">
+        <span>Correo electrónico</span>
+        <input
+          type="email"
+          formControlName="email"
+          maxlength="255"
+          autocomplete="email"
+          placeholder="Opcional"
+        />
+      </label>
+      <label class="field">
+        <span>Dirección</span>
+        <input
+          type="text"
+          formControlName="direccion"
+          maxlength="255"
+          autocomplete="street-address"
+          placeholder="Opcional"
+        />
+      </label>
+      <label class="field">
+        <span>Observaciones</span>
+        <textarea
+          formControlName="observaciones"
+          rows="3"
+          maxlength="500"
+          placeholder="Describe dónde y cómo lo viste"
+        ></textarea>
+      </label>
+      <app-images-field label="Fotografías del avistamiento" formControlName="fotos" />
+
+      <p class="muted tiny">
+        * Campos obligatorios. Tus datos de contacto solo los verá quien administra el reporte.
+      </p>
+      <button
+        type="submit"
+        class="btn"
+        [class.btn-green]="isMember()"
+        [class.btn-orange]="!isMember()"
+        [class.btn-block]="!isMember()"
+        [class.submit-public]="!isMember()"
+        [disabled]="!puedeEnviar()"
+      >
+        Registrar avistamiento
+      </button>
+    }
   </form>
 </ng-template>
 
