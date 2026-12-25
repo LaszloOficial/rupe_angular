@@ -157,8 +157,9 @@ describe('Flujos principales', () => {
     expect(guardado.observaciones).toBe('Vi al perro cerca del parque');
     expect(guardado.nombre).toBeNull();
     expect(guardado.direccionLugar).toBe(DIRECCION);
-    expect(guardado.lugar.lat).toBeCloseTo(19.4326, 3);
-    expect(guardado.lugar.lng).toBeCloseTo(-99.1332, 3);
+    // El mapa se centra en el último lugar visto de RU-001, así que el clic de la prueba cae ahí.
+    expect(guardado.lugar.lat).toBeCloseTo(19.3467, 3);
+    expect(guardado.lugar.lng).toBeCloseTo(-99.1618, 3);
     // El formulario vuelve al inicio: solo el folio.
     expect(el.querySelector('[formcontrolname=fecha]')).toBeNull();
     expect(el.querySelector('button[type=submit]')).toBeNull();
@@ -495,5 +496,145 @@ describe('Flujos principales', () => {
     harness.detectChanges();
     expect(fecha.value <= nowLocalIso()).toBe(true); // se ajustó a la fecha y hora actuales
     expect(fecha.value > '2026-12-01T00:00').toBe(true);
+  });
+
+  describe('datos personales del avistamiento', () => {
+    const PERSONALES = [
+      'nombre',
+      'apellidoPaterno',
+      'apellidoMaterno',
+      'telefono',
+      'email',
+      'direccion',
+    ];
+    const campo = (nombre: string) =>
+      el.querySelector<HTMLInputElement>(`[formcontrolname=${nombre}]`);
+    const interruptor = () => field<HTMLInputElement>('input[role=switch]');
+
+    it('están desactivados por defecto: solo se muestran si se activa el interruptor', async () => {
+      await open('/avistamiento');
+      elegirReporte('RU-001');
+      expect(el.textContent).toContain('¿Deseas dejar tus datos personales?');
+      expect(interruptor().checked).toBe(false);
+      for (const nombre of PERSONALES) expect(campo(nombre), nombre).toBeNull();
+
+      interruptor().click();
+      harness.detectChanges();
+      for (const nombre of PERSONALES) expect(campo(nombre), nombre).not.toBeNull();
+      expect(
+        Array.from(el.querySelectorAll('.personales .field > span')).map((e) =>
+          e.textContent?.trim(),
+        ),
+      ).toEqual([
+        'Nombre',
+        'Apellido paterno',
+        'Apellido materno',
+        'Teléfono de contacto',
+        'Correo electrónico',
+        'Dirección',
+      ]);
+    });
+
+    it('al apagar el interruptor se ocultan y se descartan los datos escritos', async () => {
+      await open('/avistamiento');
+      elegirReporte('RU-001');
+      interruptor().click();
+      harness.detectChanges();
+      type(campo('nombre')!, 'Ana');
+      type(campo('email')!, 'ana@email.com');
+
+      interruptor().click(); // apagar
+      harness.detectChanges();
+      for (const nombre of PERSONALES) expect(campo(nombre), nombre).toBeNull();
+
+      interruptor().click(); // volver a encender: no queda nada de lo escrito
+      harness.detectChanges();
+      expect(campo('nombre')!.value).toBe('');
+      expect(campo('email')!.value).toBe('');
+    });
+
+    it('con el interruptor activo se guardan los datos; con un correo inválido no deja guardar', async () => {
+      await open('/avistamiento');
+      elegirReporte('RU-001');
+      await pickOnMap();
+      interruptor().click();
+      harness.detectChanges();
+      const submit = field<HTMLButtonElement>('button[type=submit]');
+
+      type(campo('email')!, 'no-es-un-correo');
+      harness.detectChanges();
+      expect(submit.disabled).toBe(true);
+
+      type(campo('nombre')!, 'Ana');
+      type(campo('apellidoPaterno')!, 'López');
+      type(campo('apellidoMaterno')!, 'Soto');
+      type(campo('telefono')!, '55 1234 5678');
+      type(campo('email')!, 'ana@email.com');
+      type(campo('direccion')!, 'Calle Hidalgo 25');
+      harness.detectChanges();
+      expect(submit.disabled).toBe(false);
+
+      field('form').dispatchEvent(new Event('submit'));
+      harness.detectChanges();
+      const [guardado] = TestBed.inject(ReporteService).porId(1)!.avistamientos;
+      expect(guardado).toMatchObject({
+        nombre: 'Ana',
+        apellidoPaterno: 'López',
+        apellidoMaterno: 'Soto',
+        telefono: '55 1234 5678',
+        email: 'ana@email.com',
+        direccion: 'Calle Hidalgo 25',
+      });
+    });
+
+    it('con el interruptor apagado no se guarda ningún dato personal, aunque se hubieran escrito antes', async () => {
+      await open('/avistamiento');
+      elegirReporte('RU-001');
+      await pickOnMap();
+      interruptor().click();
+      harness.detectChanges();
+      type(campo('nombre')!, 'Ana');
+      type(campo('telefono')!, '55 1234 5678');
+      interruptor().click(); // se arrepiente
+      harness.detectChanges();
+
+      field('form').dispatchEvent(new Event('submit'));
+      harness.detectChanges();
+      const [guardado] = TestBed.inject(ReporteService).porId(1)!.avistamientos;
+      expect(guardado).toMatchObject({
+        nombre: null,
+        apellidoPaterno: null,
+        apellidoMaterno: null,
+        telefono: null,
+        email: null,
+        direccion: null,
+      });
+    });
+  });
+
+  it('avistamiento: al elegir un reporte activo el mapa muestra su último lugar visto en rojo', async () => {
+    await open('/avistamiento');
+    expect(el.querySelector('.leaflet-container')).toBeNull(); // el mapa aparece con el resto del formulario
+
+    elegirReporte('RU-001');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+    });
+    expect(el.querySelector('.leaflet-tooltip')?.textContent).toContain('Último lugar visto');
+    expect(el.querySelector('.leyenda')?.textContent).toContain(
+      'Último lugar donde se vio a la mascota',
+    );
+    expect(el.querySelector('.rupe-dot-azul')).toBeNull();
+
+    await pickOnMap(); // el lugar del avistamiento se marca en azul, sin quitar el rojo
+    expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+    expect(el.querySelectorAll('.rupe-dot-azul')).toHaveLength(1);
+
+    elegirReporte('RU-002'); // otro reporte activo: la referencia cambia, sigue habiendo un solo punto rojo
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+    expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+    expect(visibleText(el)).not.toMatch(COORDENADA);
   });
 });

@@ -58,6 +58,8 @@ como un punto en el mapa. Código de colores: **punto rojo = último lugar visto
 - **Selector de ubicación** (`shared/location-field`): al crear un reporte (punto rojo) o un avistamiento (punto azul) se elige el
   lugar haciendo clic en el mapa (Leaflet). El punto se puede arrastrar. También se puede usar la ubicación del dispositivo o marcar el
   centro del mapa (alternativa para quien navega con teclado).
+- **Avistamientos:** al elegir un reporte activo, el mapa del formulario muestra su último lugar visto (punto rojo fijo, con etiqueta)
+  y encuadra el lugar del avistamiento (punto azul) junto con él.
 - **Minimapas** (`shared/mini-map`): la columna «Visto por última vez», las tarjetas del inicio y la ficha muestran el punto rojo y los
   puntos azules; el zoom se ajusta para que todos queden a la vista. Se generan como imagen componiendo teselas en un canvas
   (`StaticMapService`) y solo se cargan cuando están a la vista.

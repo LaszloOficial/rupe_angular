@@ -8,6 +8,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -45,6 +46,12 @@ import { NotificationService } from '../core/services/notification.service';
           Haz clic en el mapa para marcar la ubicación.
         }
       </p>
+      @if (referencia()) {
+        <p class="muted tiny leyenda">
+          <span class="punto punto-rojo"></span>Último lugar donde se vio a la mascota
+          <span class="punto punto-azul"></span>El lugar de tu avistamiento
+        </p>
+      }
       <div class="actions">
         <button type="button" class="btn btn-outline" (click)="useMyLocation()">
           📍 Usar mi ubicación actual
@@ -117,6 +124,28 @@ import { NotificationService } from '../core/services/notification.service';
     .direccion-campo {
       margin: 14px 0 0;
     }
+    .leyenda {
+      margin-top: 0;
+    }
+    .punto {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin: 0 6px 0 0;
+      vertical-align: middle;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-sizing: content-box;
+    }
+    .punto ~ .punto {
+      margin-left: 14px;
+    }
+    .punto-rojo {
+      background: #e5252a;
+    }
+    .punto-azul {
+      background: #2f7df6;
+    }
     small {
       display: block;
       margin-top: 6px;
@@ -128,6 +157,8 @@ export class LocationFieldComponent implements ControlValueAccessor {
   readonly label = input.required<string>();
   /** Color del punto: rojo para el último lugar visto, azul para un avistamiento. */
   readonly color = input<'rojo' | 'azul'>('rojo');
+  /** Punto de referencia que se muestra en rojo y no se puede mover (p. ej. el último lugar visto del reporte). */
+  readonly referencia = input<Punto | null>(null);
 
   protected readonly point = signal<Punto | null>(null);
   protected readonly direccion = signal('');
@@ -142,6 +173,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
   private leaflet?: typeof Leaflet;
   private map?: Leaflet.Map;
   private marker?: Leaflet.Marker;
+  private marcadorReferencia?: Leaflet.Marker;
   private busqueda?: AbortController;
   /** true si la persona escribió la dirección: una respuesta tardía del servicio ya no la sobrescribe. */
   private editada = false;
@@ -159,6 +191,11 @@ export class LocationFieldComponent implements ControlValueAccessor {
     effect(() => {
       this.mapReady();
       this.syncMarker(this.point());
+    });
+    // El punto de referencia sigue al reporte elegido (y se quita si ya no hay uno).
+    effect(() => {
+      this.mapReady();
+      this.syncReferencia(this.referencia());
     });
   }
 
@@ -250,10 +287,10 @@ export class LocationFieldComponent implements ControlValueAccessor {
     try {
       const L = await import('leaflet');
       if (isDestroyed()) return;
-      const start = this.point();
+      const start = this.point() ?? this.referencia();
       const map = L.map(this.mapHost().nativeElement, { scrollWheelZoom: false }).setView(
         start ?? CDMX,
-        start ? 16 : 11,
+        this.point() ? 16 : this.referencia() ? 15 : 11,
       );
       L.tileLayer(TILE_URL, { maxZoom: 19, attribution: MAP_ATTRIBUTION_HTML }).addTo(map);
       map.attributionControl.setPrefix(false);
@@ -277,6 +314,45 @@ export class LocationFieldComponent implements ControlValueAccessor {
     if (current && current.lat === p.lat && current.lng === p.lng) return;
     this.placeMarker(p);
     this.map.setView(p, Math.max(this.map.getZoom(), 15));
+  }
+
+  /** Muestra (o quita) el punto de referencia y deja el mapa de modo que se vea junto con el punto elegido. */
+  private syncReferencia(ref: Punto | null): void {
+    const L = this.leaflet;
+    const map = this.map;
+    if (!L || !map) return;
+    this.marcadorReferencia?.remove();
+    this.marcadorReferencia = undefined;
+    if (!ref) return;
+
+    const icon = L.divIcon({
+      className: 'rupe-dot rupe-dot-rojo',
+      html: '',
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+    this.marcadorReferencia = L.marker(ref, { icon, interactive: false, keyboard: false })
+      .bindTooltip('Último lugar visto', {
+        permanent: true,
+        direction: 'top',
+        offset: [0, -12],
+        className: 'rupe-etiqueta',
+      })
+      .addTo(map);
+
+    const elegido = untracked(() => this.point()); // no se vuelve a ajustar la vista con cada clic
+    const tamano = map.getSize();
+    if (elegido && tamano.x > 0 && tamano.y > 0) {
+      map.fitBounds(
+        [
+          [ref.lat, ref.lng],
+          [elegido.lat, elegido.lng],
+        ],
+        { padding: [48, 48], maxZoom: 16 },
+      );
+    } else {
+      map.setView(ref, Math.max(map.getZoom(), 15));
+    }
   }
 
   private placeMarker(p: Punto): void {

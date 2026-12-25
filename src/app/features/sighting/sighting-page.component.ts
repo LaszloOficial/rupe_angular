@@ -49,6 +49,9 @@ import { ReportComboComponent } from '../../shared/report-combo.component';
     .submit-public {
       padding: 12px;
     }
+    .switch-hint {
+      margin: 6px 0 16px 56px;
+    }
   `,
 })
 export class SightingPageComponent {
@@ -76,18 +79,25 @@ export class SightingPageComponent {
     folio: ['', Validators.required],
     fecha: [nowLocalIso(), [Validators.required, this.rangoFecha]],
     lugar: this.fb.control<Ubicacion | null>(null, Validators.required),
-    nombre: ['', Validators.maxLength(50)],
-    apellidoPaterno: ['', Validators.maxLength(50)],
-    apellidoMaterno: ['', Validators.maxLength(50)],
-    telefono: ['', Validators.maxLength(20)],
-    email: ['', [Validators.email, Validators.maxLength(255)]],
-    direccion: ['', Validators.maxLength(255)],
     observaciones: ['', Validators.maxLength(500)],
     fotos: this.fb.control<Foto[]>([]),
+    dejarDatos: false,
+    // Datos personales (opcionales): solo cuentan, y solo se guardan, cuando `dejarDatos` está activo.
+    contacto: this.fb.group({
+      nombre: ['', Validators.maxLength(50)],
+      apellidoPaterno: ['', Validators.maxLength(50)],
+      apellidoMaterno: ['', Validators.maxLength(50)],
+      telefono: ['', Validators.maxLength(20)],
+      email: ['', [Validators.email, Validators.maxLength(255)]],
+      direccion: ['', Validators.maxLength(255)],
+    }),
   });
 
   private readonly folio = toSignal(this.form.controls.folio.valueChanges, { initialValue: '' });
   private readonly status = toSignal(this.form.statusChanges, { initialValue: this.form.status });
+  protected readonly dejarDatos = toSignal(this.form.controls.dejarDatos.valueChanges, {
+    initialValue: false,
+  });
   protected readonly folioActivo = computed(
     () => this.reportes.porFolio(this.folio())?.estado === 'Activo',
   );
@@ -102,7 +112,7 @@ export class SightingPageComponent {
       activo: r.estado === 'Activo',
     })),
   );
-  private readonly seleccionado = computed(() => this.reportes.porFolio(this.folio()));
+  protected readonly seleccionado = computed(() => this.reportes.porFolio(this.folio()));
 
   private readonly fechaValor = toSignal(this.form.controls.fecha.valueChanges, {
     initialValue: this.form.controls.fecha.value,
@@ -126,6 +136,15 @@ export class SightingPageComponent {
   });
 
   constructor() {
+    this.form.controls.contacto.disable();
+    this.form.controls.dejarDatos.valueChanges.pipe(takeUntilDestroyed()).subscribe((dejar) => {
+      if (dejar) {
+        this.form.controls.contacto.enable();
+      } else {
+        this.form.controls.contacto.reset(); // lo escrito se descarta al apagar el interruptor
+        this.form.controls.contacto.disable();
+      }
+    });
     this.form.controls.folio.valueChanges.pipe(takeUntilDestroyed()).subscribe((folio) => {
       // Al cambiar de reporte cambia el límite inferior de la fecha: se vuelve a validar.
       this.form.controls.fecha.updateValueAndValidity();
@@ -164,9 +183,18 @@ export class SightingPageComponent {
       this.form.markAllAsTouched();
       return;
     }
-    const { folio, lugar, ...datos } = this.form.getRawValue();
+    const { folio, lugar, dejarDatos, contacto, ...datos } = this.form.getRawValue();
+    const sinDatos = {
+      nombre: null,
+      apellidoPaterno: null,
+      apellidoMaterno: null,
+      telefono: null,
+      email: null,
+      direccion: null,
+    };
     const result = this.reportes.agregarAvistamiento(folio, {
       ...datos,
+      ...(dejarDatos ? contacto : sinDatos),
       lugar: lugar!.punto,
       direccionLugar: lugar!.direccion,
     });

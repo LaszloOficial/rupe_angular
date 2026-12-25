@@ -22,67 +22,12 @@
       @if (errorFecha()) {
         <p class="hint-error" role="alert">{{ errorFecha() }}</p>
       }
-      <app-location-field color="azul" label="Lugar donde lo viste *" formControlName="lugar" />
-
-      <label class="field">
-        <span>Nombre</span>
-        <input
-          type="text"
-          formControlName="nombre"
-          maxlength="50"
-          autocomplete="given-name"
-          placeholder="Tu nombre (opcional)"
-        />
-      </label>
-      <label class="field">
-        <span>Apellido paterno</span>
-        <input
-          type="text"
-          formControlName="apellidoPaterno"
-          maxlength="50"
-          autocomplete="family-name"
-          placeholder="Opcional"
-        />
-      </label>
-      <label class="field">
-        <span>Apellido materno</span>
-        <input
-          type="text"
-          formControlName="apellidoMaterno"
-          maxlength="50"
-          placeholder="Opcional"
-        />
-      </label>
-      <label class="field">
-        <span>Teléfono de contacto</span>
-        <input
-          type="tel"
-          formControlName="telefono"
-          maxlength="20"
-          autocomplete="tel"
-          placeholder="Opcional"
-        />
-      </label>
-      <label class="field">
-        <span>Correo electrónico</span>
-        <input
-          type="email"
-          formControlName="email"
-          maxlength="255"
-          autocomplete="email"
-          placeholder="Opcional"
-        />
-      </label>
-      <label class="field">
-        <span>Dirección</span>
-        <input
-          type="text"
-          formControlName="direccion"
-          maxlength="255"
-          autocomplete="street-address"
-          placeholder="Opcional"
-        />
-      </label>
+      <app-location-field
+        color="azul"
+        label="Lugar donde lo viste *"
+        formControlName="lugar"
+        [referencia]="seleccionado()?.lugarVistoUltimaVez ?? null"
+      />
       <label class="field">
         <span>Observaciones</span>
         <textarea
@@ -94,9 +39,56 @@
       </label>
       <app-images-field label="Fotografías del avistamiento" formControlName="fotos" />
 
-      <p class="muted tiny">
-        * Campos obligatorios. Tus datos de contacto solo los verá quien administra el reporte.
+      <label class="switch">
+        <input type="checkbox" role="switch" formControlName="dejarDatos" />
+        <span class="track" aria-hidden="true"></span>
+        <span>¿Deseas dejar tus datos personales?</span>
+      </label>
+      <p class="muted tiny switch-hint">
+        Es opcional. Tu nombre se muestra junto al avistamiento; el teléfono, el correo y la
+        dirección no se muestran públicamente.
       </p>
+
+      @if (dejarDatos()) {
+        <div class="personales" formGroupName="contacto">
+          <label class="field">
+            <span>Nombre</span>
+            <input type="text" formControlName="nombre" maxlength="50" autocomplete="given-name" />
+          </label>
+          <label class="field">
+            <span>Apellido paterno</span>
+            <input
+              type="text"
+              formControlName="apellidoPaterno"
+              maxlength="50"
+              autocomplete="family-name"
+            />
+          </label>
+          <label class="field">
+            <span>Apellido materno</span>
+            <input type="text" formControlName="apellidoMaterno" maxlength="50" />
+          </label>
+          <label class="field">
+            <span>Teléfono de contacto</span>
+            <input type="tel" formControlName="telefono" maxlength="20" autocomplete="tel" />
+          </label>
+          <label class="field">
+            <span>Correo electrónico</span>
+            <input type="email" formControlName="email" maxlength="255" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Dirección</span>
+            <input
+              type="text"
+              formControlName="direccion"
+              maxlength="255"
+              autocomplete="street-address"
+            />
+          </label>
+        </div>
+      }
+
+      <p class="muted tiny">* Campos obligatorios</p>
       <button
         type="submit"
         class="btn"

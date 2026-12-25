@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { CDMX } from '../core/map';
-import { Ubicacion } from '../core/models';
+import { Punto, Ubicacion } from '../core/models';
 import { GeocodingService } from '../core/services/geocoding.service';
 import { LocationFieldComponent } from './location-field.component';
 
@@ -15,6 +15,20 @@ const DIRECCION_EN_LINEAS = 'Av. Universidad 1000\nDel Carmen\nCoyoacán\nC.P. 0
 })
 class HostComponent {
   color: 'rojo' | 'azul' = 'rojo';
+  readonly control = new FormControl<Ubicacion | null>(null);
+}
+
+@Component({
+  imports: [ReactiveFormsModule, LocationFieldComponent],
+  template: `<app-location-field
+    label="Lugar"
+    color="azul"
+    [referencia]="referencia()"
+    [formControl]="control"
+  />`,
+})
+class HostReferenciaComponent {
+  readonly referencia = signal<Punto | null>({ lat: 19.3467, lng: -99.1618 });
   readonly control = new FormControl<Ubicacion | null>(null);
 }
 
@@ -192,5 +206,69 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
     campo.dispatchEvent(new Event('input'));
     expect(control.value?.direccion).toBe('Calle Reforma 8, Iztapalapa, C.P. 09000');
     expect(campo.value).toBe('Calle Reforma 8\nIztapalapa\n\nC.P. 09000'); // no se reescribe lo que la persona teclea
+  });
+
+  describe('punto de referencia (último lugar visto del reporte)', () => {
+    async function renderReferencia() {
+      const fixture = TestBed.createComponent(HostReferenciaComponent);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(el.querySelector('.leaflet-container')).not.toBeNull();
+        expect(el.querySelector('.rupe-dot-rojo')).not.toBeNull();
+      });
+      return { fixture, el, host: fixture.componentInstance };
+    }
+
+    it('muestra el último lugar visto como un punto rojo fijo, con etiqueta y leyenda, sin coordenadas', async () => {
+      const { el } = await renderReferencia();
+      expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+      expect(el.querySelector('.rupe-dot-azul')).toBeNull(); // todavía no se elige el lugar del avistamiento
+      expect(el.querySelector('.leaflet-tooltip')?.textContent).toContain('Último lugar visto');
+      expect(el.querySelector('.leyenda')?.textContent).toContain(
+        'Último lugar donde se vio a la mascota',
+      );
+      expect(el.querySelector('.leyenda')?.textContent).toContain('El lugar de tu avistamiento');
+      expect(el.textContent).not.toMatch(/\d{2}\.\d{4,}/);
+      // No se puede mover ni seleccionar: no es interactivo.
+      expect(el.querySelector('.rupe-dot-rojo')!.classList.contains('leaflet-interactive')).toBe(
+        false,
+      );
+    });
+
+    it('al elegir el lugar del avistamiento (azul) el punto rojo de referencia se conserva', async () => {
+      const { fixture, el } = await renderReferencia();
+      clickMap(el);
+      await asentar(fixture);
+      expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+      expect(el.querySelectorAll('.rupe-dot-azul')).toHaveLength(1);
+      expect(el.querySelector('.rupe-dot-azul')!.classList.contains('leaflet-interactive')).toBe(
+        true,
+      ); // este sí se arrastra
+    });
+
+    it('sigue al reporte elegido y desaparece, con su leyenda, cuando ya no hay referencia', async () => {
+      const { fixture, el, host } = await renderReferencia();
+      const etiquetas = () => el.querySelectorAll('.leaflet-tooltip').length;
+      // Leaflet desvanece la etiqueta vieja durante 200 ms antes de retirarla: se espera a que termine.
+      const esperar = (comprobacion: () => void) =>
+        vi.waitFor(() => {
+          fixture.detectChanges();
+          comprobacion();
+        });
+
+      host.referencia.set({ lat: 19.3727, lng: -99.1587 }); // otro reporte
+      await asentar(fixture);
+      await esperar(() => expect(etiquetas()).toBe(1));
+      expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+      expect(el.querySelector('.leaflet-tooltip')?.textContent).toContain('Último lugar visto');
+
+      host.referencia.set(null);
+      await asentar(fixture);
+      await esperar(() => expect(etiquetas()).toBe(0));
+      expect(el.querySelector('.rupe-dot-rojo')).toBeNull();
+      expect(el.querySelector('.leyenda')).toBeNull();
+    });
   });
 });
