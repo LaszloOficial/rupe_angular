@@ -85,4 +85,17 @@ describe('ReportsMapComponent (puntos rojos de los reportes activos)', () => {
     expect(puntos(el)).toHaveLength(0);
     expect(el.querySelector('.leyenda')?.textContent).toContain('No hay reportes activos');
   });
+
+  it('la etiqueta al pasar el cursor muestra el nombre de la mascota como texto, sin interpretar HTML', async () => {
+    const { fixture, el, host } = await render();
+    const peligroso = 'RU-001 · <img src=x onerror="alert(1)">';
+    host.puntos.set([{ id: 1, punto: PUNTOS[0].punto, etiqueta: peligroso }]);
+    await asentar(fixture);
+
+    puntos(el)[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    await vi.waitFor(() => expect(el.querySelector('.leaflet-tooltip')).not.toBeNull());
+    const etiqueta = el.querySelector('.leaflet-tooltip')!;
+    expect(etiqueta.textContent).toBe(peligroso);
+    expect(etiqueta.querySelector('img')).toBeNull();
+  });
 });

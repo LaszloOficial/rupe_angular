@@ -135,6 +135,17 @@ export class SightingPageComponent {
       : '';
   });
 
+  /** Último reporte elegido (no vacío): sirve para saber cuándo la persona cambia de reporte. */
+  private ultimoFolio = '';
+
+  /** Texto de la etiqueta del punto rojo: incluye la fecha y hora en que se vio por última vez. */
+  protected readonly etiquetaReferencia = computed(() => {
+    const reporte = this.seleccionado();
+    return reporte
+      ? `Último lugar visto · ${formatFecha(reporte.fechaVistoUltimaVez)}`
+      : 'Último lugar visto';
+  });
+
   constructor() {
     this.form.controls.contacto.disable();
     this.form.controls.dejarDatos.valueChanges.pipe(takeUntilDestroyed()).subscribe((dejar) => {
@@ -146,6 +157,11 @@ export class SightingPageComponent {
       }
     });
     this.form.controls.folio.valueChanges.pipe(takeUntilDestroyed()).subscribe((folio) => {
+      // El punto azul es el lugar de un avistamiento de ESE reporte: al cambiar de reporte se quita (con su dirección).
+      if (folio && folio !== this.ultimoFolio) {
+        if (this.ultimoFolio) this.form.controls.lugar.setValue(null);
+        this.ultimoFolio = folio;
+      }
       // Al cambiar de reporte cambia el límite inferior de la fecha: se vuelve a validar.
       this.form.controls.fecha.updateValueAndValidity();
       // Un reporte que no está activo no admite avistamientos: se avisa y no se muestra el resto del formulario.

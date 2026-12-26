@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type * as Leaflet from 'leaflet';
-import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL } from '../core/map';
+import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL, textoComoElemento } from '../core/map';
 import { Punto } from '../core/models';
 
 export interface PuntoReporte {
@@ -140,7 +140,11 @@ export class ReportsMapComponent {
         iconAnchor: [13, 13],
       });
       const marcador = L.marker(p.punto, { icon })
-        .bindTooltip(p.etiqueta, { direction: 'top', offset: [0, -12], className: 'rupe-etiqueta' })
+        .bindTooltip(textoComoElemento(p.etiqueta), {
+          direction: 'top',
+          offset: [0, -12],
+          className: 'rupe-etiqueta',
+        })
         .on('click', () => this.elegido.emit(p.id))
         .addTo(capa);
       marcador.getElement()?.setAttribute('aria-label', `Ver el reporte ${p.etiqueta}`);

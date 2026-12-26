@@ -24,11 +24,13 @@ class HostComponent {
     label="Lugar"
     color="azul"
     [referencia]="referencia()"
+    [etiquetaReferencia]="etiqueta()"
     [formControl]="control"
   />`,
 })
 class HostReferenciaComponent {
   readonly referencia = signal<Punto | null>({ lat: 19.3467, lng: -99.1618 });
+  readonly etiqueta = signal('Último lugar visto · 15/11/2026 18:30');
   readonly control = new FormControl<Ubicacion | null>(null);
 }
 
@@ -269,6 +271,44 @@ describe('LocationFieldComponent (mapa interactivo y dirección)', () => {
       await esperar(() => expect(etiquetas()).toBe(0));
       expect(el.querySelector('.rupe-dot-rojo')).toBeNull();
       expect(el.querySelector('.leyenda')).toBeNull();
+    });
+  });
+
+  describe('etiqueta del punto de referencia', () => {
+    async function renderEtiqueta() {
+      const fixture = TestBed.createComponent(HostReferenciaComponent);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const etiquetas = () =>
+        Array.from(el.querySelectorAll('.leaflet-tooltip')).map((t) => t.textContent?.trim());
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(etiquetas()).toHaveLength(1);
+      });
+      return { fixture, el, host: fixture.componentInstance, etiquetas };
+    }
+
+    it('muestra la fecha y hora en que se vio por última vez y se actualiza al cambiar de reporte', async () => {
+      const { fixture, host, etiquetas } = await renderEtiqueta();
+      expect(etiquetas()).toEqual(['Último lugar visto · 15/11/2026 18:30']);
+
+      host.referencia.set({ lat: 19.3727, lng: -99.1587 });
+      host.etiqueta.set('Último lugar visto · 17/11/2026 09:15');
+      // La etiqueta vieja se desvanece 200 ms antes de retirarse.
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(etiquetas()).toEqual(['Último lugar visto · 17/11/2026 09:15']);
+      });
+    });
+
+    it('el texto de la etiqueta se muestra como texto, aunque incluya caracteres de HTML', async () => {
+      const { fixture, el, host, etiquetas } = await renderEtiqueta();
+      host.etiqueta.set('Visto <b>ayer</b>');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(etiquetas()).toEqual(['Visto <b>ayer</b>']);
+      });
+      expect(el.querySelector('.leaflet-tooltip b')).toBeNull();
     });
   });
 });

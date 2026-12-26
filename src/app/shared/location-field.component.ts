@@ -14,7 +14,7 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type * as Leaflet from 'leaflet';
 import { direccionEnLineas, direccionEnUnaLinea } from '../core/geocoding';
-import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL } from '../core/map';
+import { CDMX, MAP_ATTRIBUTION_HTML, TILE_URL, textoComoElemento } from '../core/map';
 import { Punto, Ubicacion } from '../core/models';
 import { GeocodingService } from '../core/services/geocoding.service';
 import { NotificationService } from '../core/services/notification.service';
@@ -159,6 +159,8 @@ export class LocationFieldComponent implements ControlValueAccessor {
   readonly color = input<'rojo' | 'azul'>('rojo');
   /** Punto de referencia que se muestra en rojo y no se puede mover (p. ej. el último lugar visto del reporte). */
   readonly referencia = input<Punto | null>(null);
+  /** Texto de la etiqueta del punto de referencia (p. ej. con la fecha y hora en que se vio por última vez). */
+  readonly etiquetaReferencia = input('Último lugar visto');
 
   protected readonly point = signal<Punto | null>(null);
   protected readonly direccion = signal('');
@@ -195,7 +197,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
     // El punto de referencia sigue al reporte elegido (y se quita si ya no hay uno).
     effect(() => {
       this.mapReady();
-      this.syncReferencia(this.referencia());
+      this.syncReferencia(this.referencia(), this.etiquetaReferencia());
     });
   }
 
@@ -317,7 +319,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
   }
 
   /** Muestra (o quita) el punto de referencia y deja el mapa de modo que se vea junto con el punto elegido. */
-  private syncReferencia(ref: Punto | null): void {
+  private syncReferencia(ref: Punto | null, etiqueta: string): void {
     const L = this.leaflet;
     const map = this.map;
     if (!L || !map) return;
@@ -332,7 +334,7 @@ export class LocationFieldComponent implements ControlValueAccessor {
       iconAnchor: [11, 11],
     });
     this.marcadorReferencia = L.marker(ref, { icon, interactive: false, keyboard: false })
-      .bindTooltip('Último lugar visto', {
+      .bindTooltip(textoComoElemento(etiqueta), {
         permanent: true,
         direction: 'top',
         offset: [0, -12],

@@ -621,7 +621,9 @@ describe('Flujos principales', () => {
       harness.detectChanges();
       expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
     });
-    expect(el.querySelector('.leaflet-tooltip')?.textContent).toContain('Último lugar visto');
+    expect(el.querySelector('.leaflet-tooltip')?.textContent).toBe(
+      'Último lugar visto · 15/11/2026 18:30',
+    ); // con la fecha y hora
     expect(el.querySelector('.leyenda')?.textContent).toContain(
       'Último lugar donde se vio a la mascota',
     );
@@ -766,5 +768,40 @@ describe('Flujos principales', () => {
         'No hay reportes activos',
       );
     });
+  });
+
+  it('avistamiento: al cambiar de reporte se quita el punto azul y se vuelve a pedir el lugar', async () => {
+    await open('/avistamiento');
+    elegirReporte('RU-001');
+    const submit = field<HTMLButtonElement>('button[type=submit]');
+    await pickOnMap();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(el.querySelectorAll('.rupe-dot-azul')).toHaveLength(1);
+    });
+    expect(el.querySelector('.direccion-campo textarea')).not.toBeNull();
+    expect(submit.disabled).toBe(false);
+
+    elegirReporte('RU-002'); // otro reporte: el lugar del avistamiento anterior ya no vale
+    harness.detectChanges();
+    expect(el.querySelector('.rupe-dot-azul')).toBeNull();
+    expect(el.querySelector('.direccion-campo')).toBeNull(); // la dirección se fue con el punto
+    expect(submit.disabled).toBe(true); // falta elegir el lugar
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(Array.from(el.querySelectorAll('.leaflet-tooltip')).map((t) => t.textContent)).toEqual(
+        [
+          'Último lugar visto · 17/11/2026 09:15', // la etiqueta sigue al reporte nuevo
+        ],
+      );
+    });
+    expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
+
+    await pickOnMap(); // se vuelve a elegir el lugar para este reporte
+    expect(el.querySelectorAll('.rupe-dot-azul')).toHaveLength(1);
+    elegirReporte('RU-002'); // volver a elegir el mismo reporte no lo borra
+    harness.detectChanges();
+    expect(el.querySelectorAll('.rupe-dot-azul')).toHaveLength(1);
+    expect(submit.disabled).toBe(false);
   });
 });

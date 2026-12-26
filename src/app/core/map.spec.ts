@@ -1,4 +1,12 @@
-import { CDMX, TILE_SIZE, fitView, marcadoresDe, pixelToPunto, worldPixel } from './map';
+import {
+  CDMX,
+  TILE_SIZE,
+  fitView,
+  marcadoresDe,
+  pixelToPunto,
+  textoComoElemento,
+  worldPixel,
+} from './map';
 import { Reporte } from './models';
 
 describe('proyección Web Mercator', () => {
@@ -74,5 +82,15 @@ describe('marcadoresDe', () => {
       'ultimo',
     ]);
     expect(marcadoresDe(reporte).at(-1)?.punto).toEqual({ lat: 19.1, lng: -99.1 });
+  });
+});
+
+describe('textoComoElemento', () => {
+  it('muestra siempre como texto, nunca como HTML, lo que escriben las personas', () => {
+    const peligroso = '<img src=x onerror="alert(1)"><b>Max</b>';
+    const el = textoComoElemento(peligroso);
+    expect(el.textContent).toBe(peligroso);
+    expect(el.children).toHaveLength(0); // no se creó ningún elemento
+    expect(el.innerHTML).not.toContain('<img');
   });
 });

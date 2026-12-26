@@ -77,3 +77,13 @@ export function fitView(
   }
   return { zoom: maxZoom, center: puntos[0] };
 }
+
+/**
+ * Elemento de texto para etiquetas de Leaflet. Leaflet interpreta como HTML los textos que recibe, y las etiquetas incluyen
+ * datos que escriben las personas (p. ej. el nombre de la mascota): con un elemento y `textContent` siempre se ven como texto.
+ */
+export function textoComoElemento(texto: string): HTMLElement {
+  const elemento = document.createElement('span');
+  elemento.textContent = texto;
+  return elemento;
+}
