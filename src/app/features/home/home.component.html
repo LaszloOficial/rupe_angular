@@ -8,39 +8,116 @@
     </p>
   </section>
 
-  <h2>Mascotas extraviadas</h2>
-  <div class="grid">
-    @for (r of extraviados(); track r.id) {
-      @let mascota = mascotaDe(r);
-      @let foto = mascota?.fotos?.[0];
-      <article class="lost-card">
-        <div class="lost-photo">
-          @if (foto) {
-            <img [src]="foto.src" [alt]="mascota?.nombre" />
-          } @else {
-            <span aria-hidden="true">🐕</span>
+  <h2>Mapa de reportes activos</h2>
+  <app-reports-map
+    [puntos]="puntos()"
+    [seleccionado]="actual()?.id ?? null"
+    (elegido)="irAReporte($event)"
+  />
+
+  <h2 class="titulo-carrusel">Mascotas extraviadas</h2>
+  @if (reportes().length) {
+    <section
+      class="carrusel"
+      aria-roledescription="carrusel"
+      aria-label="Reportes activos, ordenados por folio"
+    >
+      <div
+        class="viewport"
+        tabindex="0"
+        (keydown.arrowleft)="anterior()"
+        (keydown.arrowright)="siguiente()"
+        (pointerdown)="alPresionar($event)"
+        (pointerup)="alSoltar($event)"
+      >
+        <div class="track" [style.--i]="indiceActual()">
+          @for (r of reportes(); track r.id; let i = $index) {
+            @let mascota = mascotaDe(r);
+            @let foto = mascota?.fotos?.[0];
+            <article
+              class="slide lost-card"
+              [class.activa]="i === indiceActual()"
+              role="group"
+              aria-roledescription="diapositiva"
+              [attr.aria-label]="(r.id | folio) + ', ' + (i + 1) + ' de ' + reportes().length"
+              (click)="alHacerClicEnTarjeta(i)"
+            >
+              <div class="lost-photo">
+                @if (foto) {
+                  <img [src]="foto.src" [alt]="mascota?.nombre" />
+                } @else {
+                  <span aria-hidden="true">🐕</span>
+                }
+              </div>
+              <div class="lost-body">
+                <h3>{{ mascota?.nombre }}</h3>
+                <p class="muted small">
+                  Visto por última vez: {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
+                </p>
+                @if (r.direccionVistoUltimaVez) {
+                  <p class="muted small direccion">{{ r.direccionVistoUltimaVez }}</p>
+                }
+                <div class="minimapa">
+                  <app-mini-map [reporte]="r" [width]="280" [height]="150" />
+                </div>
+                <span class="badge">Extraviado</span>
+                @if (r.recompensa !== null) {
+                  <p class="reward">Recompensa: ${{ r.recompensa | number }}</p>
+                }
+                <p class="muted tiny">Folio: {{ r.id | folio }}</p>
+                <strong class="sightings-title"
+                  >Avistamientos ({{ r.avistamientos.length }})</strong
+                >
+                <div class="sightings"><app-sightings-list [report]="r" /></div>
+              </div>
+            </article>
           }
         </div>
-        <div class="lost-body">
-          <h3>{{ mascota?.nombre }}</h3>
-          <p class="muted small">
-            Visto por última vez: {{ r.fechaVistoUltimaVez | date: 'dd/MM/yyyy HH:mm' }}
-          </p>
-          @if (r.direccionVistoUltimaVez) {
-            <p class="muted small direccion">{{ r.direccionVistoUltimaVez }}</p>
+      </div>
+
+      <div class="controles">
+        <button
+          type="button"
+          class="btn btn-outline"
+          aria-label="Reporte anterior"
+          [disabled]="indiceActual() === 0"
+          (click)="anterior()"
+        >
+          ‹
+        </button>
+        <div class="puntos-nav">
+          @for (r of reportes(); track r.id; let i = $index) {
+            <button
+              type="button"
+              class="punto-nav"
+              [class.activo]="i === indiceActual()"
+              [attr.aria-label]="
+                'Ver el reporte ' +
+                (r.id | folio) +
+                ' (' +
+                (mascotaDe(r)?.nombre ?? 'sin nombre') +
+                ')'
+              "
+              [attr.aria-current]="i === indiceActual() ? 'true' : null"
+              (click)="ir(i)"
+            ></button>
           }
-          <div class="map"><app-mini-map [reporte]="r" [width]="280" [height]="150" /></div>
-          <span class="badge">Extraviado</span>
-          @if (r.recompensa !== null) {
-            <p class="reward">Recompensa: ${{ r.recompensa | number }}</p>
-          }
-          <p class="muted tiny">Folio: {{ r.id | folio }}</p>
-          <strong class="sightings-title">Avistamientos ({{ r.avistamientos.length }})</strong>
-          <div class="sightings"><app-sightings-list [report]="r" /></div>
         </div>
-      </article>
-    } @empty {
-      <p class="muted">No hay mascotas extraviadas por ahora.</p>
-    }
-  </div>
+        <button
+          type="button"
+          class="btn btn-outline"
+          aria-label="Reporte siguiente"
+          [disabled]="indiceActual() === reportes().length - 1"
+          (click)="siguiente()"
+        >
+          ›
+        </button>
+      </div>
+      <p class="muted small contador" aria-live="polite">
+        {{ actual().id | folio }} · {{ indiceActual() + 1 }} de {{ reportes().length }}
+      </p>
+    </section>
+  } @else {
+    <p class="muted">No hay mascotas extraviadas por ahora.</p>
+  }
 </main>

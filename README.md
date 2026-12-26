@@ -60,6 +60,10 @@ como un punto en el mapa. Código de colores: **punto rojo = último lugar visto
   centro del mapa (alternativa para quien navega con teclado).
 - **Avistamientos:** al elegir un reporte activo, el mapa del formulario muestra su último lugar visto (punto rojo fijo, con etiqueta)
   y encuadra el lugar del avistamiento (punto azul) junto con él.
+- **Inicio** (`features/home`, `shared/reports-map`): un mapa con un punto rojo por cada reporte activo (su último lugar visto) y,
+  debajo, un carrusel con esos mismos reportes ordenados por folio. Un clic en un punto rojo trae ese reporte al frente del
+  carrusel, y al moverse por el carrusel (flechas, puntos, teclado, deslizar o clic en una tarjeta) el mapa resalta el punto del
+  reporte que está al frente.
 - **Minimapas** (`shared/mini-map`): la columna «Visto por última vez», las tarjetas del inicio y la ficha muestran el punto rojo y los
   puntos azules; el zoom se ajusta para que todos queden a la vista. Se generan como imagen componiendo teselas en un canvas
   (`StaticMapService`) y solo se cargan cuando están a la vista.

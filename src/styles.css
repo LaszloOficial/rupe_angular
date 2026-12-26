@@ -357,3 +357,47 @@ body {
 .leaflet-tooltip-top.rupe-etiqueta::before {
   border-top-color: var(--surface-2);
 }
+
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Puntos rojos del mapa de reportes del inicio (el resaltado va en el <span> porque Leaflet mueve el contenedor con transform) */
+.rupe-punto-reporte {
+  background: none;
+  border: 0;
+}
+.rupe-punto-reporte span {
+  display: block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: 4px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #e5252a;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.rupe-punto-reporte.seleccionado span {
+  transform: scale(1.45);
+  box-shadow:
+    0 0 0 4px rgba(229, 37, 42, 0.4),
+    0 1px 6px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rupe-punto-reporte span {
+    transition: none;
+  }
+}

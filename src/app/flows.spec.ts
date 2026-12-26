@@ -637,4 +637,134 @@ describe('Flujos principales', () => {
     expect(el.querySelectorAll('.rupe-dot-rojo')).toHaveLength(1);
     expect(visibleText(el)).not.toMatch(COORDENADA);
   });
+
+  describe('inicio: mapa de reportes activos y carrusel', () => {
+    const puntos = () => Array.from(el.querySelectorAll<HTMLElement>('.rupe-punto-reporte'));
+    const tarjetas = () => Array.from(el.querySelectorAll<HTMLElement>('.slide'));
+    const activa = () => el.querySelector('.slide.activa');
+    const boton = (etiqueta: string) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="${etiqueta}"]`)!;
+    const clic = (e: Element) => e.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    async function abrirInicio() {
+      await open('/');
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(puntos()).toHaveLength(2);
+      });
+    }
+
+    it('muestra un punto rojo por reporte activo y, debajo, un carrusel ordenado por folio', async () => {
+      await abrirInicio();
+      expect(el.querySelector('app-reports-map')).not.toBeNull();
+      expect(tarjetas().map((t) => t.querySelector('h3')?.textContent?.trim())).toEqual([
+        'Max',
+        'Luna',
+      ]);
+      expect(tarjetas().map((t) => t.getAttribute('aria-label'))).toEqual([
+        'RU-001, 1 de 2',
+        'RU-002, 2 de 2',
+      ]);
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001'); // el primero está al frente
+      expect(el.querySelector('.contador')?.textContent).toContain('RU-001 · 1 de 2');
+      expect(puntos()[0].classList.contains('seleccionado')).toBe(true); // y su punto está resaltado
+      // El mapa va antes que el carrusel.
+      const mapa = el.querySelector('app-reports-map')!;
+      const carrusel = el.querySelector('.carrusel')!;
+      expect(
+        mapa.compareDocumentPosition(carrusel) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('al hacer clic en un punto rojo, ese reporte pasa al frente del carrusel', async () => {
+      await abrirInicio();
+      clic(puntos()[1]); // RU-002
+      harness.detectChanges();
+
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-002');
+      expect(el.querySelector<HTMLElement>('.track')!.style.getPropertyValue('--i')).toBe('1');
+      expect(el.querySelector('.contador')?.textContent).toContain('RU-002 · 2 de 2');
+      expect(puntos().map((p) => p.classList.contains('seleccionado'))).toEqual([false, true]);
+
+      clic(puntos()[0]);
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001');
+    });
+
+    it('las flechas, los puntos de navegación y el teclado cambian de reporte; en los extremos la flecha se deshabilita', async () => {
+      await abrirInicio();
+      expect(boton('Reporte anterior').disabled).toBe(true);
+      expect(boton('Reporte siguiente').disabled).toBe(false);
+
+      boton('Reporte siguiente').click();
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-002');
+      expect(boton('Reporte siguiente').disabled).toBe(true);
+      expect(puntos()[1].classList.contains('seleccionado')).toBe(true); // el mapa sigue al carrusel
+
+      boton('Reporte anterior').click();
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001');
+
+      boton('Ver el reporte RU-002 (Luna)').click(); // punto de navegación
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-002');
+      expect(boton('Ver el reporte RU-002 (Luna)').getAttribute('aria-current')).toBe('true');
+
+      const viewport = el.querySelector('.viewport')!;
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001');
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-002');
+    });
+
+    it('un clic en una tarjeta que no está al frente la trae al frente; deslizar también cambia de reporte', async () => {
+      await abrirInicio();
+      clic(tarjetas()[1]);
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-002');
+
+      const viewport = el.querySelector('.viewport')!;
+      const evento = (tipo: string, x: number) =>
+        new MouseEvent(tipo, { clientX: x, bubbles: true });
+      viewport.dispatchEvent(evento('pointerdown', 100));
+      viewport.dispatchEvent(evento('pointerup', 300)); // desliza hacia la derecha: reporte anterior
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001');
+
+      viewport.dispatchEvent(evento('pointerdown', 300));
+      viewport.dispatchEvent(evento('pointerup', 290)); // movimiento muy corto: no cambia
+      harness.detectChanges();
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001');
+    });
+
+    it('si un reporte deja de estar activo desaparece del mapa y del carrusel, y el carrusel se ajusta', async () => {
+      await abrirInicio();
+      clic(puntos()[1]); // RU-002 al frente
+      harness.detectChanges();
+
+      TestBed.inject(ReporteService).cancelar(2);
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(puntos()).toHaveLength(1);
+      });
+      expect(tarjetas()).toHaveLength(1);
+      expect(activa()?.getAttribute('aria-label')).toContain('RU-001'); // el índice se ajustó al único reporte
+      expect(boton('Reporte siguiente').disabled).toBe(true);
+    });
+
+    it('sin reportes activos no hay carrusel y se avisa', async () => {
+      const reportes = TestBed.inject(ReporteService);
+      reportes.cancelar(1);
+      reportes.cancelar(2);
+      await open('/');
+      expect(el.querySelector('.carrusel')).toBeNull();
+      expect(el.textContent).toContain('No hay mascotas extraviadas por ahora.');
+      expect(el.querySelector('app-reports-map .leyenda')?.textContent).toContain(
+        'No hay reportes activos',
+      );
+    });
+  });
 });
